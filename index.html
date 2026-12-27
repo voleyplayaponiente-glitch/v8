@@ -1,33 +1,45 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>V8 a bordo</title>
-<meta name="claude:search" content="Simulador de sonido de motor V8 americano en tiempo real para el coche. Un cuentarrevoluciones grande sobre verde oscuro muestra revoluciones, marcha y velocidad; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#17352a">
+<meta name="claude:search" content="Simulador de sonido de motor V8 americano en tiempo real para el coche. Un cuadro de dos relojes con aro de aluminio y agujas rojas muestra revoluciones, marcha y velocidad, con luces de cambio y color de iluminación a elegir; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="V8 a bordo">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="theme-color" content="#0b0c0e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#17352a;--deep:#0e231b;--ink:#f6f4ec;--soft:#b9cbbf;--red:#ff5a45}
+:root{color-scheme:dark;--bg:#0b0c0e;--deep:#1a1c20;--key:#2a2d33;--ink:#f5f6f7;--soft:#a9afb8;--red:#ff3b2f;--lit:#e8edf5}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Saira,"Arial Narrow",system-ui,sans-serif;overflow-x:clip}
-main{min-height:100%;max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
-#dial{padding:14px 16px 0;display:grid;justify-items:center}
-#dial svg{width:100%;max-width:min(560px,62vh);display:block}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Saira,"Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:1240px;margin:auto;display:flex;flex-direction:column;gap:12px;
+ padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#leds{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:100%;max-width:420px;margin:auto;height:8px;flex:none}
+#leds i{background:var(--deep);border-radius:4px}
+#leds i.on{background:var(--ink)}#leds i.on:nth-child(n+6){background:#ffb52e}#leds i.on:nth-child(n+9){background:var(--red)}
+#dial{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#dial svg{width:100%;height:min(88vw,46vh);display:block}
 svg text{fill:var(--ink);font-family:inherit;text-anchor:middle}
-.panel{padding:8px 16px 24px;display:grid;gap:14px;width:100%;max-width:600px;margin:auto}
+svg .s{fill:var(--soft)}
+.arc{fill:none;stroke:var(--lit);stroke-width:7}
+.halo{fill:none;stroke:var(--lit);stroke-width:2;opacity:.75}
+.panel{display:grid;gap:12px;width:100%;max-width:600px;margin:0 auto}
 h1{font-size:20px;font-weight:600;margin:0;line-height:1.1}
-#msg{min-height:3em;margin:0;color:var(--soft)}
-#msg.bad{color:#ffc2b8}
-button,select{font:inherit;color:inherit;min-height:48px;border-radius:10px;border:0;cursor:pointer}
+#msg{min-height:2.8em;margin:0;color:var(--soft)}
+#msg.bad{color:#ffb4ac}
+button,select{font:inherit;color:inherit;min-height:48px;border-radius:12px;border:0;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep);border-radius:12px;padding:4px;gap:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep);border-radius:14px;padding:4px;gap:4px}
 .seg button{background:none;color:var(--soft);font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:#12291f}
-#go{background:var(--red);color:#210500;font-weight:800;font-size:21px;min-height:64px}
-#go.on{background:var(--deep);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.acts{display:flex;gap:10px}
+#go{flex:1;background:var(--red);color:#1d0200;font-weight:800;font-size:20px;min-height:60px}
+#go.on{background:var(--key);color:var(--ink)}
+#adj{display:none;background:var(--key);padding:0 18px;font-weight:600}#adj:disabled{opacity:.4}
 #pedals{display:grid;grid-template-columns:1fr 2fr;gap:10px}
-#pedals button{min-height:92px;background:#24503f;font-weight:600;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#pedals button.down{background:var(--ink);color:#12291f}
+#pedals button{min-height:80px;background:var(--key);font-weight:600;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pedals button.down{background:var(--ink);color:#111}
 #pedals label{grid-column:1/-1}
 label{display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:44px}
 label.check{justify-content:start}
@@ -36,33 +48,44 @@ input[type=range]{flex:1;max-width:60%;height:44px;accent-color:var(--red)}
 select{background:var(--deep);padding:0 12px;font-size:16px;max-width:60%}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 fieldset:disabled{opacity:.45}
-details{border-top:1px solid #3b6352;padding-top:8px}
+details{border-top:1px solid var(--key);padding-top:8px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-details p{margin:.3em 0 .9em;color:#d9e4dc;max-width:65ch}
+details p{margin:.3em 0 .9em;color:#d3d7dd;max-width:65ch}
+/* En marcha: solo el cuadro */
+.run #adj{display:block}
+body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
+.run h1,.run .seg,.run details,.run:not(.set) #cfg{display:none}
+.run:not(.set) main{height:100vh;height:100dvh;min-height:0}
+.run:not(.set) #dial{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.run:not(.set) #dial svg{height:100%;min-height:0}.run:not(.set) .panel{flex:none}
+.run #msg{min-height:0;text-align:center;font-size:15px}
 [hidden]{display:none!important}
-@media(min-width:680px){main{grid-template-columns:1.1fr 1fr;align-items:start}#dial{position:sticky;top:0}#dial svg{max-width:min(620px,105vh)}}
+@media(orientation:portrait){body:not(.run) #speedo,.set #speedo{display:none}}
+@media(orientation:landscape){
+ #dial{grid-template-columns:repeat(2,minmax(0,1fr))}body:not(.run) #dial svg,.set #dial svg{height:min(46vw,62vh)}
+ .run:not(.set) #dial{grid-template-rows:minmax(0,1fr)}
+ .run:not(.set) .panel{max-width:none;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .run:not(.set) #pedals{order:-1;grid-template-columns:1fr 2fr auto}.run:not(.set) #pedals label{grid-column:auto;max-width:170px;line-height:1.15;font-size:14px}
+ .run:not(.set) #pedals button{min-height:56px}.run:not(.set) #go{min-height:56px;padding:0 26px}
+ .run:not(.set) #msg{text-align:start}
+}
 </style></head><body><main>
-<section id="dial" aria-label="Cuentarrevoluciones"><svg viewBox="0 0 400 350" role="img" aria-label="Revoluciones, velocidad y marcha">
-<circle cx="200" cy="190" r="184" fill="#0e231b"/><g id="ticks"></g>
-<g id="needle"><path d="M196 190 L199 48 L201 48 L204 190Z" fill="#ff5a45"/></g>
-<circle cx="200" cy="190" r="76" fill="#17352a"/>
-<text id="spd" x="200" y="206" font-size="64" font-weight="800">0</text><text x="200" y="232" font-size="17">km/h</text>
-<text id="gear" x="200" y="146" font-size="22" font-weight="600">N</text>
-<text id="rpm" x="200" y="306" font-size="28" font-weight="800">0</text><text x="200" y="326" font-size="14">rpm del V8</text>
-</svg></section>
+<div id="leds" aria-hidden="true"></div>
+<section id="dial"><svg id="tacho" viewBox="0 0 400 400" role="img" aria-label="Cuentarrevoluciones y marcha"></svg><svg id="speedo" viewBox="0 0 400 400" role="img" aria-label="Velocímetro"></svg></section>
 <section class="panel">
 <h1>V8 a bordo</h1>
 <div class="seg" id="src" role="group" aria-label="Fuente de datos">
 <button data-s="demo">Demo</button><button data-s="gps">GPS</button><button data-s="obd">OBD</button></div>
 <p id="msg" role="status"></p>
-<button id="go">Arrancar</button>
 <div id="pedals"><button id="brake">Freno</button><button id="gas">Acelerador</button>
 <label class="check"><input type="checkbox" id="neutral">Punto muerto (acelerones en parado)</label></div>
+<div class="acts"><button id="go">Arrancar</button><button id="adj" aria-expanded="false">Ajustes</button></div>
 <fieldset id="cfg">
 <label>Volumen<input type="range" id="vol" min="0" max="100" value="70"></label>
 <label>Escape<select id="prof"><option value="calle">Calle, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
 <label>Tu motor<select id="fuel"><option value="die" selected>Diésel</option><option value="gas">Gasolina o híbrido</option><option value="ev">Eléctrico</option></select></label>
 <label>Caja virtual<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
+<label>Luz del cuadro<select id="lit"><option value="#e8edf5">Blanco hielo</option><option value="#ff3b2f">Rojo</option><option value="#4aa8ff">Azul</option><option value="#ffb52e">Ámbar clásico</option><option value="#5fd38a">Verde Bullitt</option></select></label>
 </fieldset>
 <details><summary>Cómo usarlo en el coche</summary>
 <p><b>Sonido.</b> Conecta el móvil al coche, mejor por cable (USB, CarPlay, Android Auto o auxiliar): el Bluetooth añade un pequeño retardo.</p>
@@ -123,13 +146,13 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 /* ---------- Estado ---------- */
 const $=i=>document.getElementById(i),KEY='v8abordo';
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-for(const i of['vol','prof','fuel','gbox'])if(cfg[i]!=null)$(i).value=cfg[i];
-if(!$('prof').value)$('prof').value='sport';if(!$('fuel').value)$('fuel').value='die';if(!$('gbox').value)$('gbox').value='c200d';
+for(const i of['vol','prof','fuel','gbox','lit'])if(cfg[i]!=null)$(i).value=cfg[i];
+if(!$('prof').value)$('prof').value='sport';if(!$('fuel').value)$('fuel').value='die';if(!$('lit').value)$('lit').selectedIndex=0;if(!$('gbox').value)$('gbox').value='c200d';
 let src='demo',running=false,gas=0,brk=0,box=makeBox($('gbox').value);
 let S={v:0,rpm:0,load:0,gear:'N'};
 let ctx,node,master,send=()=>{},wake,run=0;
 const framed=self!==top;
-const TXT={demo:'Mantén pulsado el acelerador, o la barra espaciadora, para probar el sonido.',
+const TXT={demo:'Pulsa Arrancar y mantén pisado el acelerador para probar el sonido.',
  gps:'El sonido seguirá tu velocidad. Solo hace falta permitir la ubicación.',
  obd:'El sonido seguirá las revoluciones reales. Conecta antes el lector y pon el contacto.'};
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
@@ -224,6 +247,8 @@ async function linkObd(token){
 }
 /* ---------- Bucle principal ---------- */
 let prev=performance.now(),simRpm=IDLE;
+function panel(o){document.body.classList.toggle('set',o);$('adj').setAttribute('aria-expanded',o);$('adj').textContent=o?'Cerrar':'Ajustes'}
+$('adj').onclick=()=>panel(!document.body.classList.contains('set'));
 function step(now){
   const dt=clamp((now-prev)/1000,0,.1);prev=now;
   if(!running){S.rpm+=(0-S.rpm)*Math.min(1,dt*4);S.v=0;S.load=0;S.gear='N'}
@@ -252,18 +277,41 @@ function step(now){
     let l=live?clamp((obd.load-.22)/.6):0,r=IDLE;
     if(live&&f!=='ev'&&obd.rpm!=null){
       /* En un diésel, 800-4500 rpm se estiran al rango del V8. Con el motor en Stop&Start, ralentí. */
-      r=obd.rpm<400?IDLE:f==='die'?IDLE+(obd.rpm-800)*1.7:obd.rpm;S.gear='OBD'}
+      r=obd.rpm<400?IDLE:f==='die'?IDLE+(obd.rpm-800)*1.7:obd.rpm;S.gear='D'}
     else if(live){r=box.rpm(S.v,l,dt);S.gear=S.v?box.gear+1:'N'}
     S.load+=(l-S.load)*Math.min(1,dt*8);S.rpm+=(clamp(r,600,MAX)-S.rpm)*Math.min(1,dt*12);
   }
   if(running)send({rpm:Math.max(500,S.rpm),load:S.load});
 }
+const A0=-130,SWEEP=260,CX=200;
+const pt=(r,a)=>{a*=Math.PI/180;return(CX+r*Math.sin(a)).toFixed(1)+' '+(CX-r*Math.cos(a)).toFixed(1)};
+function gauge(id,max,major,minor,red,fs,unit,label){
+  let h=`<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".3" stop-color="#7d838c"/><stop offset=".55" stop-color="#d5d9de"/><stop offset=".8" stop-color="#555a62"/><stop offset="1" stop-color="#b9bec5"/></linearGradient>
+  <radialGradient id="${id}f"><stop offset=".35" stop-color="#23262b"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>
+  <linearGradient id="${id}n" x1="0" x2="1"><stop offset=".5" stop-color="#ff5a4d"/><stop offset=".5" stop-color="#c4160c"/></linearGradient></defs>
+  <circle cx="200" cy="200" r="197" fill="url(#${id}m)"/><circle cx="200" cy="200" r="185" fill="#050506"/><circle cx="200" cy="200" r="181" fill="url(#${id}f)"/><circle class="halo" cx="200" cy="200" r="181"/>`;
+  if(red)h+=`<path d="M${pt(169,A0+red/max*SWEEP)} A169 169 0 0 1 ${pt(169,A0+SWEEP)}" fill="none" stroke="#ff3b2f" stroke-width="12"/>`;
+  for(let i=0;i<=max/minor;i++){const v=i*minor,a=A0+v/max*SWEEP,M=v%major===0;
+    h+=`<path d="M${pt(175,a)}L${pt(M?151:163,a)}" stroke="${red&&v>=red?'#ff3b2f':'#f5f6f7'}" stroke-width="${M?4.5:1.8}"/>`;
+    if(M){const[x,y]=pt(id==='tacho'?130:122,a).split(' ');h+=`<text x="${x}" y="${+y+fs*.35}" font-size="${fs}" font-weight="600">${id==='tacho'?v/1000:v}</text>`}}
+  h+=`<path class="arc" id="${id}A"/><g id="${id}N"><path d="M193 200L198.4 34h3.2L207 200Z" fill="url(#${id}n)"/></g>
+  <circle cx="200" cy="200" r="75" fill="url(#${id}m)"/><circle cx="200" cy="200" r="70" fill="#0d0e10"/>
+  <text id="${id}V" x="200" y="222" font-size="66" font-weight="800"></text><text class="s" x="200" y="248" font-size="17">${unit}</text><text class="s" x="200" y="318" font-size="17">${label}</text>`;
+  $(id).innerHTML=h;
+  return(v,txt)=>{const k=clamp(v/max),a=A0+k*SWEEP;$(id+'N').setAttribute('transform',`rotate(${a.toFixed(2)} 200 200)`);
+    $(id+'A').setAttribute('d',k<.004?'':`M${pt(179,A0)}A179 179 0 ${k*SWEEP>180?1:0} 1 ${pt(179,a)}`);
+    if($(id+'V').textContent!==txt)$(id+'V').textContent=txt}}
+const drawT=gauge('tacho',8000,1000,200,6600,32,'marcha','rpm x 1000'),drawS=gauge('speedo',260,20,10,0,23,'km/h','velocidad');
+$('leds').innerHTML='<i></i>'.repeat(10);
+const calm=matchMedia('(prefers-reduced-motion: reduce)');let t0=-9e9;
 function paint(){
-  $('needle').setAttribute('transform',`rotate(${-130+S.rpm/8000*260} 200 190)`);
-  $('rpm').textContent=(Math.round(S.rpm/50)*50).toLocaleString('es-ES');
-  $('spd').textContent=Math.round(S.v);$('gear').textContent=S.gear;
+  /* Barrido de agujas al arrancar */
+  const k=(performance.now()-t0)/1300,w=k<1&&!calm.matches?Math.sin(Math.PI*k)**1.5:0;
+  drawT(Math.max(S.rpm,w*8000),String(S.gear));drawS(Math.max(S.v,w*260),String(Math.round(S.v)));
+  const n=w?Math.round(w*10):Math.ceil((S.rpm-3800)/230);
+  [...$('leds').children].forEach((e,i)=>e.classList.toggle('on',i<n));
   const lock=running&&src!=='demo'&&S.v>7;
-  if($('cfg').disabled!==lock){$('cfg').disabled=lock;for(const b of $('src').children)b.disabled=lock}
+  if($('cfg').disabled!==lock){$('cfg').disabled=lock;for(const b of $('src').children)b.disabled=lock;$('adj').disabled=lock;if(lock)panel(false)}
 }
 setInterval(()=>step(performance.now()),25);
 (function loop(){paint();requestAnimationFrame(loop)})();
@@ -271,7 +319,7 @@ setInterval(()=>step(performance.now()),25);
 /* ---------- Arranque y paro ---------- */
 async function lockScreen(){try{wake=await navigator.wakeLock?.request('screen');if(!running)wake?.release()}catch{}}
 async function start(){
-  const token=++run;$('go').textContent='Parar';$('go').classList.add('on');
+  const token=++run;$('go').textContent='Parar';$('go').classList.add('on');document.body.classList.add('run');panel(false);t0=performance.now();scrollTo(0,0);
   try{
     await initAudio();if(token!==run)return;
     running=true;box=makeBox($('gbox').value);simRpm=IDLE;S.v=0;obd=null;
@@ -285,9 +333,9 @@ function stop(){run++;running=false;gas=brk=0;send({on:0,load:0});
   if(gpsId!=null){navigator.geolocation.clearWatch(gpsId);gpsId=null}
   try{dev?.gatt.disconnect()}catch{}
   try{wake?.release()}catch{}
-  $('go').textContent='Arrancar';$('go').classList.remove('on');say(TXT[src])}
+  $('go').textContent='Arrancar';$('go').classList.remove('on');document.body.classList.remove('run');panel(false);say(TXT[src])}
 $('go').onclick=()=>$('go').classList.contains('on')?stop():start();
-function pick(s){if($('go').classList.contains('on'))stop();src=s;
+function pick(s){if($('go').classList.contains('on'))stop();src=s;document.body.classList.toggle('demo',s==='demo');
   for(const b of $('src').children)b.setAttribute('aria-pressed',b.dataset.s===s);
   $('pedals').hidden=s!=='demo';say(TXT[s])}
 $('src').onclick=e=>e.target.dataset.s&&pick(e.target.dataset.s);
@@ -300,12 +348,10 @@ addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body&&src==='
 addEventListener('keyup',e=>{if(e.key===' ')gas=0});
 addEventListener('blur',()=>{gas=brk=0});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){lockScreen();ctx?.resume()}});
-$('cfg').oninput=()=>{setVol();send({prof:$('prof').value});
-  try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value}))}catch{}};
+const glow=()=>document.documentElement.style.setProperty('--lit',$('lit').value);glow();
+$('cfg').oninput=()=>{glow();setVol();send({prof:$('prof').value});
+  try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value,lit:$('lit').value}))}catch{}};
 $('gbox').onchange=()=>box=makeBox($('gbox').value);
-let t='';for(let i=0;i<=40;i++){const a=(-130+i*6.5)*Math.PI/180,M=i%5===0,x=r=>(200+r*Math.sin(a)).toFixed(1),y=r=>(190-r*Math.cos(a)).toFixed(1);
-  t+=`<line x1="${x(172)}" y1="${y(172)}" x2="${x(M?150:160)}" y2="${y(M?150:160)}" stroke="${i>=36?'#ff5a45':'#f6f4ec'}" stroke-width="${M?5:2}"/>`;
-  if(M)t+=`<text x="${x(128)}" y="${(190-128*Math.cos(a)+9).toFixed(1)}" font-size="27" font-weight="600">${i/5}</text>`}
-$('ticks').innerHTML=t;pick('demo');
+pick('demo');
 }
 </script></body></html>

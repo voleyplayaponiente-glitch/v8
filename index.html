@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>V8 a bordo</title>
+<meta name="claude:search" content="Simulador de sonido de motor V8 americano en tiempo real para el coche. Un cuentarrevoluciones grande sobre verde oscuro muestra revoluciones, marcha y velocidad; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17352a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17352a;--deep:#0e231b;--ink:#f6f4ec;--soft:#b9cbbf;--red:#ff5a45}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Saira,"Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+#dial{padding:14px 16px 0;display:grid;justify-items:center}
+#dial svg{width:100%;max-width:min(560px,62vh);display:block}
+svg text{fill:var(--ink);font-family:inherit;text-anchor:middle}
+.panel{padding:8px 16px 24px;display:grid;gap:14px;width:100%;max-width:600px;margin:auto}
+h1{font-size:20px;font-weight:600;margin:0;line-height:1.1}
+#msg{min-height:3em;margin:0;color:var(--soft)}
+#msg.bad{color:#ffc2b8}
+button,select{font:inherit;color:inherit;min-height:48px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep);border-radius:12px;padding:4px;gap:4px}
+.seg button{background:none;color:var(--soft);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:#12291f}
+#go{background:var(--red);color:#210500;font-weight:800;font-size:21px;min-height:64px}
+#go.on{background:var(--deep);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+#pedals{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#pedals button{min-height:92px;background:#24503f;font-weight:600;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pedals button.down{background:var(--ink);color:#12291f}
+#pedals label{grid-column:1/-1}
+label{display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:44px}
+label.check{justify-content:start}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+input[type=range]{flex:1;max-width:60%;height:44px;accent-color:var(--red)}
+select{background:var(--deep);padding:0 12px;font-size:16px;max-width:60%}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+fieldset:disabled{opacity:.45}
+details{border-top:1px solid #3b6352;padding-top:8px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details p{margin:.3em 0 .9em;color:#d9e4dc;max-width:65ch}
+[hidden]{display:none!important}
+@media(min-width:680px){main{grid-template-columns:1.1fr 1fr;align-items:start}#dial{position:sticky;top:0}#dial svg{max-width:min(620px,105vh)}}
+</style></head><body><main>
+<section id="dial" aria-label="Cuentarrevoluciones"><svg viewBox="0 0 400 350" role="img" aria-label="Revoluciones, velocidad y marcha">
+<circle cx="200" cy="190" r="184" fill="#0e231b"/><g id="ticks"></g>
+<g id="needle"><path d="M196 190 L199 48 L201 48 L204 190Z" fill="#ff5a45"/></g>
+<circle cx="200" cy="190" r="76" fill="#17352a"/>
+<text id="spd" x="200" y="206" font-size="64" font-weight="800">0</text><text x="200" y="232" font-size="17">km/h</text>
+<text id="gear" x="200" y="146" font-size="22" font-weight="600">N</text>
+<text id="rpm" x="200" y="306" font-size="28" font-weight="800">0</text><text x="200" y="326" font-size="14">rpm del V8</text>
+</svg></section>
+<section class="panel">
+<h1>V8 a bordo</h1>
+<div class="seg" id="src" role="group" aria-label="Fuente de datos">
+<button data-s="demo">Demo</button><button data-s="gps">GPS</button><button data-s="obd">OBD</button></div>
+<p id="msg" role="status"></p>
+<button id="go">Arrancar</button>
+<div id="pedals"><button id="brake">Freno</button><button id="gas">Acelerador</button>
+<label class="check"><input type="checkbox" id="neutral">Punto muerto (acelerones en parado)</label></div>
+<fieldset id="cfg">
+<label>Volumen<input type="range" id="vol" min="0" max="100" value="70"></label>
+<label>Escape<select id="prof"><option value="calle">Calle, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
+<label>Tu motor<select id="fuel"><option value="die" selected>Diésel</option><option value="gas">Gasolina o híbrido</option><option value="ev">Eléctrico</option></select></label>
+<label>Caja virtual<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
+</fieldset>
+<details><summary>Cómo usarlo en el coche</summary>
+<p><b>Sonido.</b> Conecta el móvil al coche, mejor por cable (USB, CarPlay, Android Auto o auxiliar): el Bluetooth añade un pequeño retardo.</p>
+<p><b>GPS.</b> No necesita nada más. Las revoluciones se calculan a partir de la velocidad y de una caja automática virtual, elegida en Caja virtual. Reacciona con alrededor de un segundo de retraso.</p>
+<p><b>OBD.</b> Usa las revoluciones reales. Requiere un lector ELM327 con Bluetooth LE en el puerto de diagnóstico y Chrome en Android; Safari en iPhone no lo admite. Solo lee datos: no modifica nada del coche.</p>
+<p><b>Seguridad.</b> Ajústalo todo en parado, con el móvil en un soporte y la pantalla encendida. Mantén un volumen que te deje oír sirenas, cláxones y los avisos del coche. En marcha los ajustes se bloquean; solo queda activo el botón de parar.</p>
+</details></section></main>
+<script>
+{
+/* ---------- Motor de sonido: V8 de cigüeñal cruzado, orden 1-5-4-8-6-3-7-2 ---------- */
+function V8(sr){
+  const bank=[0,1,0,1,1,0,1,0], trim=[1,.93,1.05,.97,1.08,.92,1.02,.96];
+  const P={calle:{br:.6,dr:1.5,pop:0},sport:{br:1,dr:2.2,pop:.05},circuito:{br:1.5,dr:3.2,pop:.2}};
+  let p=P.sport,tr=750,tl=0,on=0,g=0,rpm=750,load=0,ph=0,last=-1,pop=0,wob=0;
+  const B=[7.4,8.6].map(ms=>({e1:0,e2:0,n:0,buf:new Float32Array(Math.round(ms*sr/1000)),i:0,lp:0,dc:0,px:0,l1:0,l2:0,b1:0,b2:0}));
+  const kr=1-Math.exp(-1/(.045*sr)),kl=1-Math.exp(-1/(.05*sr)),kg=1-Math.exp(-1/(.12*sr));
+  const d2=Math.exp(-1/(.0005*sr)),dp=Math.exp(-1/(.011*sr)),w0=2*Math.PI*115/sr,q=.06;
+  const out=[0,0];
+  return{set(m){if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.on!=null)on=m.on;if(m.prof)p=P[m.prof]},
+  run(L,R){
+    const d1=Math.exp(-1/(Math.max(.0016,Math.min(.0055,6/Math.max(rpm,500)))*sr));
+    const fc=Math.min(9000,(650+rpm*.38+load*2800)*p.br),kf=1-Math.exp(-2*Math.PI*fc/sr);
+    for(let s=0;s<L.length;s++){
+      rpm+=(tr-rpm)*kr;load+=(tl-load)*kl;g+=(on-g)*kg;
+      ph+=(rpm*(1+wob))/15/sr;if(ph>=8)ph-=8;
+      const c=ph|0;
+      if(c!==last){last=c;const b=B[bank[c]];
+        const a=(.42+.58*load)*trim[c]*(1+(Math.random()-.5)*(rpm<1200?.3:.12));
+        b.e1+=a;b.e2+=a;wob=(Math.random()-.5)*(rpm<1200?.03:.006);
+        if(load<.12&&rpm>2400&&Math.random()<p.pop)pop=1.1+Math.random()}
+      pop*=dp;
+      for(let k=0;k<2;k++){const b=B[k];
+        b.e1*=d1;b.e2*=d2;const r=Math.random()*2-1;b.n+=(r-b.n)*.35;
+        const x=b.e1-b.e2+b.n*(b.e1*(.25+.35*load)+pop*.9);
+        const y=b.buf[b.i];b.lp+=(y-b.lp)*.4;const z=x-b.lp*.52;b.buf[b.i]=z;b.i=(b.i+1)%b.buf.length;
+        b.dc=z-b.px+.9965*b.dc;b.px=z;
+        b.b1+=w0*b.b2;b.b2+=w0*(b.dc-b.b1)-2*q*w0*b.b2*8;
+        const v=Math.tanh((b.dc*.62+b.b2*.55)*p.dr);
+        b.l1+=(v-b.l1)*kf;b.l2+=(b.l1-b.l2)*kf;out[k]=b.l2}
+      const lev=g*(.42+.2*load+.18*Math.min(1,rpm/6000));
+      L[s]=(out[0]*.72+out[1]*.4)*lev;R[s]=(out[1]*.72+out[0]*.4)*lev;
+    }}}
+}
+/* ---------- Caja automática virtual: velocidad -> marcha y rpm ---------- */
+/* c200d: 9G-Tronic. El grupo final es aproximado y ya incluye el estirado de rpm diésel al rango del V8 */
+const BOXES={c200d:{r:[5.35,3.24,2.25,1.64,1.21,1,.865,.717,.601],f:3.6,w:2.02,top:6100},
+  v8:{r:[4.17,2.34,1.52,1.14,.87,.69],f:3.55,w:2.15,top:6600}},IDLE=720,MAX=7300;
+function makeBox(k){const{r:RT,f,w,top}=BOXES[k]||BOXES.c200d,last=RT.length-1,wheelRpm=(v,g)=>v/3.6/w*60*RT[g]*f;
+  let g=0,hold=0;return{get gear(){return g},get pull(){return(RT[g]/RT[0])**.62},rpm(v,load,dt){
+  hold-=dt;const up=1900+(top-1900)*load**1.4,down=1150+1500*load;
+  if(hold<=0){const r=wheelRpm(v,g);
+    if(g<last&&r>up&&wheelRpm(v,g+1)>down*1.05){g++;hold=.55}
+    else if(g>0&&(r<down&&wheelRpm(v,g-1)<up*.95||r<1000)){g--;hold=.3}}
+  const slip=v<25?load*1300*(1-v/25):0;
+  return Math.min(MAX,Math.max(IDLE+slip,wheelRpm(v,g)+slip))}}}
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+
+/* ---------- Estado ---------- */
+const $=i=>document.getElementById(i),KEY='v8abordo';
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+for(const i of['vol','prof','fuel','gbox'])if(cfg[i]!=null)$(i).value=cfg[i];
+if(!$('prof').value)$('prof').value='sport';if(!$('fuel').value)$('fuel').value='die';if(!$('gbox').value)$('gbox').value='c200d';
+let src='demo',running=false,gas=0,brk=0,box=makeBox($('gbox').value);
+let S={v:0,rpm:0,load:0,gear:'N'};
+let ctx,node,master,send=()=>{},wake,run=0;
+const framed=self!==top;
+const TXT={demo:'Mantén pulsado el acelerador, o la barra espaciadora, para probar el sonido.',
+ gps:'El sonido seguirá tu velocidad. Solo hace falta permitir la ubicación.',
+ obd:'El sonido seguirá las revoluciones reales. Conecta antes el lector y pon el contacto.'};
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+
+/* ---------- Audio ---------- */
+async function initAudio(){
+  if(ctx){await ctx.resume();return}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  ctx=new (self.AudioContext||self.webkitAudioContext)({latencyHint:'interactive'});
+  const resumed=ctx.resume();
+  master=ctx.createGain();const cmp=ctx.createDynamicsCompressor();
+  cmp.threshold.value=-10;cmp.ratio.value=4;master.connect(cmp).connect(ctx.destination);
+  try{
+    const code=V8.toString()+`;registerProcessor('v8',class extends AudioWorkletProcessor{constructor(){super();this.e=V8(sampleRate);this.port.onmessage=m=>this.e.set(m.data)}process(i,o){this.e.run(o[0][0],o[0][1]);return true}})`;
+    const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);
+    node=new AudioWorkletNode(ctx,'v8',{numberOfInputs:0,outputChannelCount:[2]});
+    send=m=>node.port.postMessage(m);
+  }catch{
+    const e=V8(ctx.sampleRate);node=ctx.createScriptProcessor(1024,0,2);
+    node.onaudioprocess=a=>e.run(a.outputBuffer.getChannelData(0),a.outputBuffer.getChannelData(1));
+    send=m=>e.set(m);
+  }
+  node.connect(master);setVol();await resumed;
+}
+function setVol(){if(master)master.gain.setTargetAtTime(($('vol').value/100)**1.6*1.9,ctx.currentTime,.03)}
+
+/* ---------- GPS ---------- */
+let gpsId=null,fix=null;
+function startGps(){
+  if(!navigator.geolocation)throw Error('Este navegador no tiene GPS.');
+  fix=null;say('Buscando señal GPS…');
+  gpsId=navigator.geolocation.watchPosition(p=>{
+    const t=performance.now(),c=p.coords;let v=c.speed;
+    if(v==null||isNaN(v)){v=0;
+      if(fix&&c.accuracy<40){const dt=(p.timestamp-fix.ts)/1000,k=Math.PI/180;
+        const d=Math.hypot((c.latitude-fix.la)*k,(c.longitude-fix.lo)*k*Math.cos(c.latitude*k))*6371000;
+        v=dt>.2?d/dt:fix.v/3.6;if(d<3||v>90)v=0}}
+    v*=3.6;if(v<2.5)v=0;
+    const dt=fix?(p.timestamp-fix.ts)/1000:0;
+    const a=fix&&dt>.2&&dt<5?clamp((v-fix.v)/dt,-40,40):0;
+    if(!fix||dt>.2)fix={v,a:fix?fix.a*.35+a*.65:0,t,ts:p.timestamp,la:c.latitude,lo:c.longitude};
+    say(`GPS activo, precisión ${Math.round(c.accuracy)} m.`);
+  },e=>{
+    if(e.code===1){stop();say(framed?'La vista previa de Claude no permite el GPS. Abre la app en su propia dirección https para usarlo.':'Permiso de ubicación denegado. Actívalo en los ajustes del navegador y vuelve a arrancar.',1)}
+    else say('Sin señal GPS. Reintentando…',1);
+  },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+}
+/* ---------- OBD (ELM327 por Bluetooth LE), solo lectura ---------- */
+const UU=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let dev=null,obd=null;
+function pid(txt,id,n){const m=txt.replace(/[^0-9A-F]/gi,'').toUpperCase().match(new RegExp('41'+id+'([0-9A-F]{'+n*2+'})'));return m?parseInt(m[1],16):null}
+async function startObd(token){
+  if(!navigator.bluetooth)throw Error(framed?'La vista previa de Claude no permite Bluetooth. Abre la app en su propia dirección https.':'Este navegador no admite Bluetooth. En iPhone, elige GPS; en Android, usa Chrome.');
+  say('Elige tu lector OBD en la lista…');
+  const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:UU});
+  if(token!==run)return;dev=d;
+  await linkObd(token);
+}
+async function linkObd(token){
+  say('Conectando con el lector…');
+  const gatt=await dev.gatt.connect();let rx,tx;
+  if(token!==run){gatt.disconnect();return}
+  for(const s of await gatt.getPrimaryServices()){
+    const cs=await s.getCharacteristics();
+    const n=cs.find(c=>c.properties.notify||c.properties.indicate),w=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write);
+    if(n&&w){rx=n;tx=w;break}}
+  if(!rx)throw Error('El lector no es compatible. Debe ser un ELM327 con Bluetooth LE.');
+  let buf='',done=null;const dec=new TextDecoder(),enc=new TextEncoder();
+  const onRx=e=>{buf+=dec.decode(e.target.value);if(buf.includes('>')&&done){const f=done;done=null;f(buf);buf=''}};
+  rx.addEventListener('characteristicvaluechanged',onRx);await rx.startNotifications();
+  const cmd=async(c,ms=1500)=>{buf='';const r=new Promise((ok,no)=>{const t=setTimeout(()=>{done=null;no(Error('timeout'))},ms);done=x=>{clearTimeout(t);ok(x)}});
+    r.catch(()=>{});
+    const b=enc.encode(c+'\r');if(tx.properties.writeWithoutResponse)await tx.writeValueWithoutResponse(b);else await tx.writeValue(b);return r};
+  try{
+    for(const c of['ATZ','ATE0','ATL0','ATS0','ATSP0'])await cmd(c,4000).catch(()=>{});
+    say('Buscando el protocolo del coche…');
+    await cmd('0100',12000).catch(()=>{});
+    obd={rpm:null,load:.2,v:0,t:0};let i=0,miss=0,ok=false;
+    while(token===run&&gatt.connected){
+      const k=i++%6,id=k===5?'0D':k%2?'04':'0C';let x=null;
+      try{x=pid(await cmd('01'+id),id,id==='0C'?2:1)}catch{}
+      if(token!==run)break;
+      if(x==null){if(id!=='04'&&++miss>8){miss=0;ok=false;say('El lector responde, pero el coche no envía datos. ¿Está puesto el contacto?',1)}await new Promise(r=>setTimeout(r,60));continue}
+      miss=0;if(id==='0C')obd.rpm=x/4;else if(id==='04')obd.load=x/255;else obd.v=x;
+      if(id!=='04')obd.t=performance.now();
+      if(!ok){ok=true;say('Lector conectado, leyendo datos del coche.')}
+    }
+  }finally{rx.removeEventListener('characteristicvaluechanged',onRx);if(token!==run)gatt.disconnect()}
+  if(token===run){say('Lector desconectado. Reintentando…',1);await new Promise(r=>setTimeout(r,2000));
+    if(token===run)return linkObd(token)}
+}
+/* ---------- Bucle principal ---------- */
+let prev=performance.now(),simRpm=IDLE;
+function step(now){
+  const dt=clamp((now-prev)/1000,0,.1);prev=now;
+  if(!running){S.rpm+=(0-S.rpm)*Math.min(1,dt*4);S.v=0;S.load=0;S.gear='N'}
+  else if(src==='demo'){
+    S.load+=(gas-S.load)*Math.min(1,dt*9);
+    if($('neutral').checked){
+      S.v=Math.max(0,S.v-(4+brk*30)*dt);
+      simRpm+=gas?9500*dt*(1-simRpm/9000):-(simRpm-IDLE)*2.1*dt;simRpm=clamp(simRpm,IDLE,MAX);
+      if(simRpm>7150)simRpm-=450;S.rpm=simRpm;S.gear='N';
+    }else{
+      const pull=S.load*24*box.pull;
+      S.v=clamp(S.v+(pull-(gas?0:3)-S.v*S.v*.00012-brk*32)*dt,0,250);
+      const r=box.rpm(S.v,S.load,dt);S.rpm+=(r-S.rpm)*Math.min(1,dt*11);simRpm=S.rpm;S.gear=box.gear+1}
+  }else if(src==='gps'){
+    let v=0,a=0;
+    if(fix){const age=(now-fix.t)/1000;a=age<2.5?fix.a:0;
+      v=age<6?Math.max(0,fix.v?fix.v+a*Math.min(age,1.1):0):0;
+      if(age>6)say('Sin señal GPS. El motor queda al ralentí.',1)}
+    S.v+=(v-S.v)*Math.min(1,dt*3.2);if(S.v<.3)S.v=0;
+    const l=a<-1.5?0:clamp(.12+S.v/900+a/13);
+    S.load+=((S.v?l:0)-S.load)*Math.min(1,dt*4);
+    const r=box.rpm(S.v,S.load,dt);S.rpm+=(r-S.rpm)*Math.min(1,dt*9);S.gear=S.v?box.gear+1:'N';
+  }else{
+    const live=obd&&now-obd.t<2500,f=$('fuel').value;
+    S.v+=((live?obd.v:0)-S.v)*Math.min(1,dt*4);if(S.v<.3)S.v=0;
+    let l=live?clamp((obd.load-.22)/.6):0,r=IDLE;
+    if(live&&f!=='ev'&&obd.rpm!=null){
+      /* En un diésel, 800-4500 rpm se estiran al rango del V8. Con el motor en Stop&Start, ralentí. */
+      r=obd.rpm<400?IDLE:f==='die'?IDLE+(obd.rpm-800)*1.7:obd.rpm;S.gear='OBD'}
+    else if(live){r=box.rpm(S.v,l,dt);S.gear=S.v?box.gear+1:'N'}
+    S.load+=(l-S.load)*Math.min(1,dt*8);S.rpm+=(clamp(r,600,MAX)-S.rpm)*Math.min(1,dt*12);
+  }
+  if(running)send({rpm:Math.max(500,S.rpm),load:S.load});
+}
+function paint(){
+  $('needle').setAttribute('transform',`rotate(${-130+S.rpm/8000*260} 200 190)`);
+  $('rpm').textContent=(Math.round(S.rpm/50)*50).toLocaleString('es-ES');
+  $('spd').textContent=Math.round(S.v);$('gear').textContent=S.gear;
+  const lock=running&&src!=='demo'&&S.v>7;
+  if($('cfg').disabled!==lock){$('cfg').disabled=lock;for(const b of $('src').children)b.disabled=lock}
+}
+setInterval(()=>step(performance.now()),25);
+(function loop(){paint();requestAnimationFrame(loop)})();
+
+/* ---------- Arranque y paro ---------- */
+async function lockScreen(){try{wake=await navigator.wakeLock?.request('screen');if(!running)wake?.release()}catch{}}
+async function start(){
+  const token=++run;$('go').textContent='Parar';$('go').classList.add('on');
+  try{
+    await initAudio();if(token!==run)return;
+    running=true;box=makeBox($('gbox').value);simRpm=IDLE;S.v=0;obd=null;
+    send({on:1,prof:$('prof').value,rpm:IDLE});lockScreen();
+    if(src==='gps')startGps();
+    if(src==='obd')await startObd(token);
+  }catch(e){if(token!==run)return;stop();
+    say(e.name==='NotFoundError'?'No se eligió ningún lector.':e.name==='SecurityError'||e.name==='NotAllowedError'?'El navegador ha bloqueado el acceso. Abre la app en su propia dirección https y acepta el permiso.':e.message||'No se pudo arrancar.',1)}
+}
+function stop(){run++;running=false;gas=brk=0;send({on:0,load:0});
+  if(gpsId!=null){navigator.geolocation.clearWatch(gpsId);gpsId=null}
+  try{dev?.gatt.disconnect()}catch{}
+  try{wake?.release()}catch{}
+  $('go').textContent='Arrancar';$('go').classList.remove('on');say(TXT[src])}
+$('go').onclick=()=>$('go').classList.contains('on')?stop():start();
+function pick(s){if($('go').classList.contains('on'))stop();src=s;
+  for(const b of $('src').children)b.setAttribute('aria-pressed',b.dataset.s===s);
+  $('pedals').hidden=s!=='demo';say(TXT[s])}
+$('src').onclick=e=>e.target.dataset.s&&pick(e.target.dataset.s);
+for(const[i,f]of[['gas',v=>gas=v],['brake',v=>brk=v]]){const b=$(i);
+  const set=v=>{f(v);b.classList.toggle('down',!!v)};
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!$('go').classList.contains('on'))start();set(1)};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(0);b.oncontextmenu=e=>e.preventDefault();
+  b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){if(!running)start();set(1)}}};b.onkeyup=b.onblur=()=>set(0)}
+addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body&&src==='demo'){e.preventDefault();if(!e.repeat){if(!running)start();gas=1}}});
+addEventListener('keyup',e=>{if(e.key===' ')gas=0});
+addEventListener('blur',()=>{gas=brk=0});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){lockScreen();ctx?.resume()}});
+$('cfg').oninput=()=>{setVol();send({prof:$('prof').value});
+  try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value}))}catch{}};
+$('gbox').onchange=()=>box=makeBox($('gbox').value);
+let t='';for(let i=0;i<=40;i++){const a=(-130+i*6.5)*Math.PI/180,M=i%5===0,x=r=>(200+r*Math.sin(a)).toFixed(1),y=r=>(190-r*Math.cos(a)).toFixed(1);
+  t+=`<line x1="${x(172)}" y1="${y(172)}" x2="${x(M?150:160)}" y2="${y(M?150:160)}" stroke="${i>=36?'#ff5a45':'#f6f4ec'}" stroke-width="${M?5:2}"/>`;
+  if(M)t+=`<text x="${x(128)}" y="${(190-128*Math.cos(a)+9).toFixed(1)}" font-size="27" font-weight="600">${i/5}</text>`}
+$('ticks').innerHTML=t;pick('demo');
+}
+</script></body></html>

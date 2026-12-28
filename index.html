@@ -51,7 +51,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 fieldset:disabled{opacity:.45}
 details{border-top:1px solid var(--key);padding-top:8px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-details p{margin:.3em 0 .9em;color:#d3d7dd;max-width:65ch}
+a{color:inherit}details p{margin:.3em 0 .9em;color:#d3d7dd;max-width:65ch}
 /* En marcha: solo el cuadro */
 .run #adj{display:block}
 body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
@@ -85,13 +85,14 @@ body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
 <fieldset id="cfg">
 <label>Volumen<input type="range" id="vol" min="0" max="100" value="70"></label>
 <label>Graves<input type="range" id="bass" min="0" max="100" value="50"></label>
+<label>Eco de circuito (F1)<input type="range" id="eco" min="0" max="100" value="30"></label>
 <label>Escape<select id="prof"><option value="silencio">Silencioso</option><option value="calle">Normal, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
 <label>Tu motor<select id="fuel"><option value="die" selected>Diésel</option><option value="gas">Gasolina o híbrido</option><option value="ev">Eléctrico</option></select></label>
 <label>Cambio<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
 <label>Luz del cuadro<select id="lit"><option value="auto">Según el motor</option><option value="#e8edf5">Blanco hielo</option><option value="#ff3b2f">Rojo</option><option value="#4aa8ff">Azul</option><option value="#ffb52e">Ámbar clásico</option><option value="#5fd38a">Verde Bullitt</option></select></label>
 </fieldset>
 <details><summary>Cómo usarlo en el coche</summary>
-<p><b>Motores.</b> El V8 imita al Mustang Shelby GT500, con compresor y cuatro modos de escape. Los dos F1 se estiran a su régimen real, de unas 4.000 rpm al ralentí hasta 17.000 o 19.000. Son sonidos sintetizados, sin relación con las marcas.</p>
+<p><b>Motores.</b> El V8 imita al Mustang Shelby GT500, con compresor y cuatro modos de escape. Los dos F1 se estiran a su régimen real, de unas 4.000 rpm al ralentí hasta 17.000 o 19.000. Son sonidos sintetizados, sin relación con las marcas. El escape de los F1 usa respuestas acústicas de <a href="https://github.com/ange-yaghi/engine-sim">Engine Simulator</a>, de Ange Yaghi (licencia MIT).</p>
 <p><b>Sonido.</b> Conecta el móvil al coche, mejor por cable (USB, CarPlay, Android Auto o auxiliar): el Bluetooth añade un pequeño retardo.</p>
 <p><b>GPS.</b> No necesita nada más. Las revoluciones se calculan a partir de la velocidad y de una caja automática virtual, elegida en Cambio. Reacciona con alrededor de un segundo de retraso.</p>
 <p><b>OBD.</b> Usa las revoluciones reales. Requiere un lector ELM327 con Bluetooth LE en el puerto de diagnóstico y Chrome en Android; Safari en iPhone no lo admite. Solo lee datos: no modifica nada del coche.</p>
@@ -109,25 +110,61 @@ function Motor(srOut){
   const sr=srOut*2,TAU=2*Math.PI,E={
    v8:{bank:[0,1,0,1,1,0,1,0],off:0,trim:.09,pipe:[5.9,8.1],fb:.5,cross:.28,t1:.42,t1max:.0052,t2:.00045,body:[88,.11,.75],intake:[235,.16,.5],
      fc:[400,.16,1500],mix:[.72,.42],drive:1,noise:.3,lev:1.45,idle:720,jit:[.3,.1]},
-   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.22,1.5],fb:.22,cross:.06,t1:.26,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.5,.6],
-     fc:[1500,.42,3200],mix:[.57,.53],drive:1.35,noise:.24,lev:.9,idle:4500,jit:[.16,.05]},
-   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[1.36,1.5],fb:.22,cross:.08,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.5,.65],
-     fc:[1300,.34,2900],mix:[.57,.54],drive:1.1,noise:.1,lev:1,idle:4000,jit:[.12,.035]}};
+   /* F1: at = fuerza de cada cilindro en orden de encendido, por bancada; gb = nivel de la bancada lejana.
+      Que una bancada domine y los cilindros sean desiguales es lo que da rugido en vez de pitido. */
+   v10:{f1:1,n:10,off:0,at:[[.95,1.15,.78,1.05,.88],[.85,1.02,.95,1.12,.76]],gb:.6,pipe:[1.25,1.6],fb:.3,ref:1300,noise:.38,lev:1,idle:4500,tr:.07,am:.35},
+   v12:{f1:1,n:12,off:.25,at:[[1.15,.7,1.15,.78,.88,1],[.75,.85,.88,1,1,.95]],gb:.42,pipe:[1.5,2.6],fb:.3,ref:1100,noise:.28,lev:1,idle:4000,tr:.045,am:.28}};
   /* Válvulas de escape: cuanto más abiertas, más nivel, brillo, saturación y petardeo */
   const P={silencio:{br:.38,dr:1.1,pop:0,lv:.6},calle:{br:.65,dr:1.5,pop:0,lv:.85},sport:{br:1,dr:2.1,pop:.05,lv:1},circuito:{br:1.5,dr:2.9,pop:.2,lv:1.05}};
   let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,wh=0,blip=0,crack=0,rng=1;
   const rnd=()=>{rng=(rng*16807)%2147483647;return rng/2147483647};
-  function engine(k){e=E[k];fast=k!=='v8';t2d=Math.exp(-1/(e.t2*sr));ph=k0=0;
-    trims=e.bank.map((_,i)=>1+e.trim*Math.sin(i*2.4+1));
+  function engine(k){e=E[k];if(e.f1)e.bank=Array.from({length:e.n},(_,i)=>i&1);fast=k!=='v8';t2d=Math.exp(-1/((e.t2||.00006)*sr));ph=k0=0;
+    trims=e.bank.map((_,i)=>e.f1?e.at[i&1][i>>1]:1+e.trim*Math.sin(i*2.4+1));
     B=e.pipe.map(ms=>({e1:0,e2:0,buf:new Float32Array(Math.round(ms*sr/1000)),i:0,y:0,lp:0,dc:0,px:0,b1:0,b2:0,l1:0,l2:0}))}
   engine('v8');
   const K=x=>1-Math.exp(-1/(x*sr)),kr=K(.035),kl=K(.045),kg=K(.05),dp=Math.exp(-1/(.009*sr)),res=[0,0];
+  /* Generador de los F1: caudal de gases por bancada, su derivada (la onda que se oye) y turbulencia.
+     El timbre final lo pone la convolución con la respuesta real de un escape, fuera de aquí. */
+  let fl=0,am=0,nj=0,n1=0,dcL=0,dcR=0,xl=0,xr=0;const pv=[0,0],hp=[0,0],st=[0,0],sw=[0,0];
+  function f1(L,R){
+    const n=e.n,deg=rpm*6,T1=Math.max(.00013,Math.min(.0011,30/deg)),T2=T1*.16,d1=Math.exp(-1/(T1*sr)),d2=Math.exp(-1/(T2*sr));
+    const slow=rpm<e.idle*1.5,der=sr/(TAU*e.ref),kn=1-Math.exp(-TAU*3800/sr),fc=Math.min(16000,(1900+rpm*.15+load*2300)*p.br),kf=1-Math.exp(-TAU*fc/sr);
+    for(let s=0;s<L.length;s++){let ol=0,or=0;
+     for(let o=0;o<2;o++){
+      t+=1/sr;cut-=1/sr;
+      let a=tr,l=tl,spin=0;if(t<.65){a=1500;l=0;spin=1}else if(t<1.5){a=Math.max(tr,e.idle*(1+1.15*Math.exp(-(t-.65)*3.2)));l=Math.max(tl,.55*Math.exp(-(t-.65)*5))}
+      else if(slow&&tl<.1)a*=1+.035*Math.sin(t*6.9)+.025*Math.sin(t*17.3);
+      if(blip>0){blip-=1/sr;a*=1.1;l=Math.max(l,.85)}
+      if(crack&&cut<=0){crack=0;pop=1.2}
+      rpm+=(a-rpm)*kr*1.6;load+=(l-load)*kl;g+=(on-g)*kg;
+      const inc=rpm*(1+fl*.09)*n/120/sr;ph+=inc;
+      const c=Math.floor(ph),pos=c+.25+(c&1?e.off:0)+nj;
+      if(ph>=pos&&c>=k0){k0=c+1;const j=c%n,b=B[j&1],f=(ph-pos)/inc;
+        let amp=(.32+.68*load)*trims[j]*Math.max(.15,1+(rnd()-.5)*2*e.am*(slow?1.5:1)+am*2);
+        if(spin)amp*=.35;if(cut>0)amp*=.1;
+        if(load<.12&&!spin&&rnd()<.12)amp*=.2;              /* sin gas, algunos cilindros no queman */
+        b.e1+=amp*Math.pow(d1,f);b.e2+=amp*Math.pow(d2,f);sw[j&1]=amp;
+        nj=(rnd()-.5)*2*e.tr;fl+=(rnd()-.5-fl)*.03;am+=(rnd()-.5-am)*.05;
+        if(load<.1&&!slow&&!spin&&rnd()<p.pop*.6)pop=.7+rnd()}
+      if(ph>=n&&k0>=n){ph-=n;k0-=n}
+      pop*=dp;n1+=((rnd()*2-1)-n1)*kn;
+      for(let q=0;q<2;q++){const b=B[q];
+        b.e1*=d1;b.e2*=d2;st[q]+=(sw[q]-st[q])*.012;sw[q]*=.9995; /* empuje del piston tras la descarga */
+        const y=b.buf[b.i];b.lp+=(y-b.lp)*.45;const z=b.e1-b.e2+st[q]*.18-b.lp*e.fb;b.buf[b.i]=z;b.i=(b.i+1)%b.buf.length;
+        const dz=(z-pv[q])*der;pv[q]=z;
+        const u=(dz+z*.6+n1*(Math.abs(z)*e.noise*(.6+load)*1.6+pop*(q?.4:1)*.8))*p.dr*.5;
+        const v=Math.tanh(u+.25*u*u/(1+Math.abs(u)));
+        b.l1+=(v-b.l1)*kf;b.l2+=(b.l1-b.l2)*kf;res[q]=b.l2}
+      let m=0;if(spin){sp+=620/sr;sp-=sp|0;m=(sp*2-1)*.1*Math.min(1,t*8)}
+      ol+=res[0]+res[1]*e.gb*.7+m;or+=res[0]*.9+res[1]*e.gb*1.3+m}
+      const v=g*p.lv*e.lev*(.2+.12*load+.14*Math.min(1,rpm/16000));
+      dcL=ol*v-xl+.9965*dcL;xl=ol*v;dcR=or*v-xr+.9965*dcR;xr=or*v;L[s]=dcL;R[s]=dcR}}
   return{set(m){if(m.eng&&E[m.eng]!==e)engine(m.eng);if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.prof)p=P[m.prof];
       if(m.start){t=0;rpm=250}if(m.on!=null)on=m.on;
       /* Al subir: corte de encendido y chasquido (F1). Al reducir: golpe de gas */
       if(m.shift>0){cut=e===E.v10?.035:fast?.06:.09;crack=fast&&p.pop?1:0}
       if(m.shift<0){blip=fast?.16:.13;if(p.pop)pop=.7}},
-  run(L,R){
+  run(L,R){if(e.f1)return f1(L,R);
     const n=e.bank.length,T1=Math.max(.00012,Math.min(e.t1max,e.t1*240/(n*Math.max(rpm,300)))),d1=Math.exp(-1/(T1*sr));
     const fc=Math.min(15000,(e.fc[0]+rpm*e.fc[1]+load*e.fc[2])*p.br),kf=1-Math.exp(-TAU*fc/sr);
     const wb=TAU*e.body[0]/sr,wi=2*Math.sin(Math.PI*e.intake[0]*(1+.5*load)/sr),slow=rpm<e.idle*1.6?1:0,fb=fast?e.fb:e.fb*Math.min(1,1900/rpm),bg=e.body[2]*Math.pow(Math.min(1,e.idle*2/rpm),.9);
@@ -194,12 +231,12 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 /* ---------- Estado ---------- */
 const $=i=>document.getElementById(i),KEY='v8abordo';
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-for(const i of['vol','bass','prof','fuel','gbox','lit'])if(cfg[i]!=null)$(i).value=cfg[i];
+for(const i of['vol','bass','eco','prof','fuel','gbox','lit'])if(cfg[i]!=null)$(i).value=cfg[i];
 if(!$('prof').value)$('prof').value='sport';if(!$('fuel').value)$('fuel').value='die';if(!$('lit').value)$('lit').selectedIndex=0;if(!$('gbox').value)$('gbox').value='c200d';
 let eng=ENG[cfg.eng]?cfg.eng:'v8',shown=0,lastG=0;
 let src='demo',running=false,gas=0,brk=0,box=makeBox($('gbox').value);
 let S={v:0,rpm:0,load:0,gear:'N'};
-let ctx,node,master,bass,send=()=>{},wake,run=0;
+let ctx,node,master,bass,wet,dryG,irG,conv,irs={},send=()=>{},wake,run=0;
 const framed=self!==top;
 const TXT={demo:'Pulsa Arrancar y mantén pisado el acelerador para probar el sonido.',
  gps:'El sonido seguirá tu velocidad. Solo hace falta permitir la ubicación.',
@@ -215,6 +252,12 @@ async function initAudio(){
   master=ctx.createGain();const cmp=ctx.createDynamicsCompressor();
   cmp.threshold.value=-10;cmp.ratio.value=4;bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=130;
   master.connect(bass).connect(cmp);
+  /* Eco de circuito: primeras reflexiones y cola corta que se apaga antes en agudos */
+  {const sr=ctx.sampleRate,n=sr*.9|0,ir=ctx.createBuffer(2,n,sr);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;
+      for(let i=0;i<n;i++){const t=i/sr;lp+=((Math.random()*2-1)-lp)*(.12+.6*Math.exp(-t*9));d[i]=t<.012?0:lp*Math.exp(-t*7.5)*.5}
+      for(const[ms,g]of[[9,.8],[17,-.55],[28,.5],[43,-.35],[66,.25]])d[(ms+c*2.3)*sr/1000|0]+=g}
+    const cv=ctx.createConvolver();cv.buffer=ir;wet=ctx.createGain();master.connect(cv).connect(wet).connect(bass)}
   /* Limitador suave: lineal hasta 0,7 y nunca pasa de 0,97 */
   const pre=ctx.createGain(),lim=ctx.createWaveShaper(),cv=new Float32Array(4097);pre.gain.value=1/3;
   for(let i=0;i<4097;i++){const x=(i/2048-1)*3,a=Math.abs(x);cv[i]=a<.7?x:Math.sign(x)*(.7+.27*Math.tanh((a-.7)/.27))}
@@ -230,9 +273,16 @@ async function initAudio(){
     node.onaudioprocess=a=>e.run(a.outputBuffer.getChannelData(0),a.outputBuffer.getChannelData(1));
     send=m=>e.set(m);
   }
-  node.connect(master);setVol();await resumed;
+  dryG=ctx.createGain();irG=ctx.createGain();conv=ctx.createConvolver();
+  node.connect(dryG).connect(master);node.connect(conv).connect(irG).connect(master);
+  /* Respuestas de escape de Engine Simulator (MIT, ver CREDITOS.txt) */
+  for(const k of['v10','v12'])fetch(`escape-${k}.wav`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{irs[k]=b;route()}).catch(()=>{});
+  route();setVol();await resumed;
 }
-function setVol(){if(bass)bass.gain.setTargetAtTime($('bass').value/100*12,ctx.currentTime,.03);if(master)master.gain.setTargetAtTime(($('vol').value/100)**1.6*1.9*(1-.4*$('bass').value/100),ctx.currentTime,.03)}
+function route(){if(!conv)return;const b=irs[eng],T=ctx.currentTime;if(b&&conv.buffer!==b){try{conv.buffer=b}catch{node.disconnect(conv);conv.disconnect();conv=ctx.createConvolver();conv.buffer=b;node.connect(conv).connect(irG)}}
+  irG.gain.setTargetAtTime(b?IRG:0,T,.03);dryG.gain.setTargetAtTime(b?.12:1,T,.03)}
+const IRG=3.4;
+function setVol(){if(wet)wet.gain.setTargetAtTime(eng==='v8'?0:$('eco').value/100*.9,ctx.currentTime,.05);if(bass)bass.gain.setTargetAtTime($('bass').value/100*12,ctx.currentTime,.03);if(master)master.gain.setTargetAtTime(($('vol').value/100)**1.6*1.9*(1-.4*$('bass').value/100),ctx.currentTime,.03)}
 
 /* ---------- GPS ---------- */
 let gpsId=null,fix=null;
@@ -396,7 +446,7 @@ function pick(s){if($('go').classList.contains('on'))stop();src=s;document.body.
 function setEng(k){eng=k;const e=ENG[k];
   for(const b of $('eng').children)b.setAttribute('aria-pressed',b.dataset.e===k);
   drawT=gauge('tacho',e.max,e.major,e.minor,e.red,e.fs,'marcha','rpm x 1000');
-  $('ename').textContent=e.name;send(running?{eng:k,start:1}:{eng:k});glow()}
+  $('ename').textContent=e.name;setVol();route();send(running?{eng:k,start:1}:{eng:k});glow()}
 $('eng').onclick=ev=>{const k=ev.target.closest('button')?.dataset.e;if(k&&k!==eng){setEng(k);if(running)t0=performance.now();save()}};
 $('src').onclick=e=>e.target.dataset.s&&pick(e.target.dataset.s);
 for(const[i,f]of[['gas',v=>gas=v],['brake',v=>brk=v]]){const b=$(i);
@@ -410,7 +460,7 @@ addEventListener('blur',()=>{gas=brk=0});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){lockScreen();ctx?.resume()}});
 function glow(){document.documentElement.style.setProperty('--lit',$('lit').value==='auto'?{v8:'#e8edf5',v10:'#4aa8ff',v12:'#ff3b2f'}[eng]:$('lit').value)}
 $('cfg').oninput=()=>{glow();setVol();send({prof:$('prof').value});save()};
-function save(){try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,bass:$('bass').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value,lit:$('lit').value,eng}))}catch{}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,bass:$('bass').value,eco:$('eco').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value,lit:$('lit').value,eng}))}catch{}}
 $('gbox').onchange=()=>box=makeBox($('gbox').value);
 setEng(eng);pick('demo');
 }

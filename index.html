@@ -109,10 +109,10 @@ function Motor(srOut){
   const sr=srOut*2,TAU=2*Math.PI,E={
    v8:{bank:[0,1,0,1,1,0,1,0],off:0,trim:.09,pipe:[5.9,8.1],fb:.5,cross:.28,t1:.42,t1max:.0052,t2:.00045,body:[88,.11,.75],intake:[235,.16,.5],
      fc:[400,.16,1500],mix:[.72,.42],drive:1,noise:.3,lev:1.45,idle:720,jit:[.3,.1]},
-   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.22,1.5],fb:.34,cross:.06,t1:.26,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.22,.4],
+   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.22,1.5],fb:.22,cross:.06,t1:.26,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.5,.6],
      fc:[1500,.42,3200],mix:[.57,.53],drive:1.35,noise:.24,lev:.9,idle:4500,jit:[.16,.05]},
-   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[1.36,1.66],fb:.34,cross:.08,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.2,.45],
-     fc:[1300,.27,2600],mix:[.57,.54],drive:1,noise:.13,lev:1,idle:4000,jit:[.12,.035]}};
+   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[1.36,1.5],fb:.22,cross:.08,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.5,.65],
+     fc:[1300,.34,2900],mix:[.57,.54],drive:1.1,noise:.1,lev:1,idle:4000,jit:[.12,.035]}};
   /* Válvulas de escape: cuanto más abiertas, más nivel, brillo, saturación y petardeo */
   const P={silencio:{br:.38,dr:1.1,pop:0,lv:.6},calle:{br:.65,dr:1.5,pop:0,lv:.85},sport:{br:1,dr:2.1,pop:.05,lv:1},circuito:{br:1.5,dr:2.9,pop:.2,lv:1.05}};
   let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,wh=0,blip=0,crack=0,rng=1;
@@ -125,7 +125,7 @@ function Motor(srOut){
   return{set(m){if(m.eng&&E[m.eng]!==e)engine(m.eng);if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.prof)p=P[m.prof];
       if(m.start){t=0;rpm=250}if(m.on!=null)on=m.on;
       /* Al subir: corte de encendido y chasquido (F1). Al reducir: golpe de gas */
-      if(m.shift>0){cut=fast?.035:.09;crack=fast&&p.pop?1:0}
+      if(m.shift>0){cut=e===E.v10?.035:fast?.06:.09;crack=fast&&p.pop?1:0}
       if(m.shift<0){blip=fast?.16:.13;if(p.pop)pop=.7}},
   run(L,R){
     const n=e.bank.length,T1=Math.max(.00012,Math.min(e.t1max,e.t1*240/(n*Math.max(rpm,300)))),d1=Math.exp(-1/(T1*sr));
@@ -310,7 +310,7 @@ function step(now){
     S.load+=(gas-S.load)*Math.min(1,dt*9);
     if($('neutral').checked){
       S.v=Math.max(0,S.v-(4+brk*30)*dt);
-      {const q=eng==='v8'?1:2;simRpm+=gas?9500*q*dt*(1-simRpm/9000):-(simRpm-IDLE)*2.1*q*dt}simRpm=clamp(simRpm,IDLE,MAX);
+      {const q={v8:1,v10:2,v12:1.6}[eng];simRpm+=gas?9500*q*dt*(1-simRpm/9000):-(simRpm-IDLE)*2.1*q*dt}simRpm=clamp(simRpm,IDLE,MAX);
       {const lim=eng==='v8'?7350:6300;if(simRpm>lim)simRpm=lim-350}S.rpm=simRpm;S.gear='N';
     }else{
       const pull=S.load*24*box.pull;

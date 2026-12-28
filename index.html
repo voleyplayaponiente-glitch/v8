@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>V8 a bordo</title>
-<meta name="claude:search" content="Simulador de sonido de motor V8 americano en tiempo real para el coche. Un cuadro de dos relojes con aro de aluminio y agujas rojas muestra revoluciones, marcha y velocidad, con luces de cambio y color de iluminación a elegir; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
+<meta name="claude:search" content="Simulador de sonido de motor en tiempo real para el coche, con un V8 de Mustang, un V10 de F1 de 2005 y un V12 de F1 de 1995. Un cuadro de dos relojes con aro de aluminio y agujas rojas muestra revoluciones, marcha y velocidad, con luces de cambio y color de iluminación a elegir; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="V8 a bordo">
@@ -32,6 +32,7 @@ button,select{font:inherit;color:inherit;min-height:48px;border-radius:12px;bord
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep);border-radius:14px;padding:4px;gap:4px}
 .seg button{background:none;color:var(--soft);font-weight:600}
+.seg small{display:block;font-size:13px;font-weight:400;line-height:1.1}#eng button{font-size:19px;line-height:1.1;padding:7px 2px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#111}
 .acts{display:flex;gap:10px}
 #go{flex:1;background:var(--red);color:#1d0200;font-weight:800;font-size:20px;min-height:60px}
@@ -54,7 +55,7 @@ details p{margin:.3em 0 .9em;color:#d3d7dd;max-width:65ch}
 /* En marcha: solo el cuadro */
 .run #adj{display:block}
 body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
-.run h1,.run .seg,.run details,.run:not(.set) #cfg{display:none}
+.run h1,.run #src,.run:not(.set) #eng,.run details,.run:not(.set) #cfg{display:none}
 .run:not(.set) main{height:100vh;height:100dvh;min-height:0}
 .run:not(.set) #dial{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
 .run:not(.set) #dial svg{height:100%;min-height:0}.run:not(.set) .panel{flex:none}
@@ -73,7 +74,8 @@ body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
 <div id="leds" aria-hidden="true"></div>
 <section id="dial"><svg id="tacho" viewBox="0 0 400 400" role="img" aria-label="Cuentarrevoluciones y marcha"></svg><svg id="speedo" viewBox="0 0 400 400" role="img" aria-label="Velocímetro"></svg></section>
 <section class="panel">
-<h1>V8 a bordo</h1>
+<h1 id="ename">Ford Mustang V8 5.0</h1>
+<div class="seg" id="eng" role="group" aria-label="Motor"><button data-e="v8">V8<small>Mustang</small></button><button data-e="v10">V10<small>Renault 2005</small></button><button data-e="v12">V12<small>Ferrari 1995</small></button></div>
 <div class="seg" id="src" role="group" aria-label="Fuente de datos">
 <button data-s="demo">Demo</button><button data-s="gps">GPS</button><button data-s="obd">OBD</button></div>
 <p id="msg" role="status"></p>
@@ -85,55 +87,92 @@ body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
 <label>Graves<input type="range" id="bass" min="0" max="100" value="50"></label>
 <label>Escape<select id="prof"><option value="calle">Calle, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
 <label>Tu motor<select id="fuel"><option value="die" selected>Diésel</option><option value="gas">Gasolina o híbrido</option><option value="ev">Eléctrico</option></select></label>
-<label>Caja virtual<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
-<label>Luz del cuadro<select id="lit"><option value="#e8edf5">Blanco hielo</option><option value="#ff3b2f">Rojo</option><option value="#4aa8ff">Azul</option><option value="#ffb52e">Ámbar clásico</option><option value="#5fd38a">Verde Bullitt</option></select></label>
+<label>Cambio<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
+<label>Luz del cuadro<select id="lit"><option value="auto">Según el motor</option><option value="#e8edf5">Blanco hielo</option><option value="#ff3b2f">Rojo</option><option value="#4aa8ff">Azul</option><option value="#ffb52e">Ámbar clásico</option><option value="#5fd38a">Verde Bullitt</option></select></label>
 </fieldset>
 <details><summary>Cómo usarlo en el coche</summary>
+<p><b>Motores.</b> El V8 gira como el de un Mustang. Los dos F1 se estiran a su régimen real, de unas 4.000 rpm al ralentí hasta 17.000 o 19.000. Son sonidos sintetizados, sin relación con las marcas.</p>
 <p><b>Sonido.</b> Conecta el móvil al coche, mejor por cable (USB, CarPlay, Android Auto o auxiliar): el Bluetooth añade un pequeño retardo.</p>
-<p><b>GPS.</b> No necesita nada más. Las revoluciones se calculan a partir de la velocidad y de una caja automática virtual, elegida en Caja virtual. Reacciona con alrededor de un segundo de retraso.</p>
+<p><b>GPS.</b> No necesita nada más. Las revoluciones se calculan a partir de la velocidad y de una caja automática virtual, elegida en Cambio. Reacciona con alrededor de un segundo de retraso.</p>
 <p><b>OBD.</b> Usa las revoluciones reales. Requiere un lector ELM327 con Bluetooth LE en el puerto de diagnóstico y Chrome en Android; Safari en iPhone no lo admite. Solo lee datos: no modifica nada del coche.</p>
 <p><b>Seguridad.</b> Ajústalo todo en parado, con el móvil en un soporte y la pantalla encendida. Mantén un volumen que te deje oír sirenas, cláxones y los avisos del coche. En marcha los ajustes se bloquean; solo queda activo el botón de parar.</p>
 </details></section></main>
 <script>
 {
-/* ---------- Motor de sonido: V8 de cigüeñal cruzado, orden 1-5-4-8-6-3-7-2 ---------- */
-function V8(sr){
-  const bank=[0,1,0,1,1,0,1,0], trim=[1,.93,1.05,.97,1.08,.92,1.02,.96];
-  const P={calle:{br:.6,dr:1.5,pop:0},sport:{br:1,dr:2.2,pop:.05},circuito:{br:1.5,dr:3.2,pop:.2}};
-  let p=P.sport,tr=750,tl=0,on=0,g=0,rpm=750,load=0,ph=0,last=-1,pop=0,wob=0;
-  const B=[10.6,12.3].map(ms=>({e1:0,e2:0,n:0,buf:new Float32Array(Math.round(ms*sr/1000)),i:0,lp:0,dc:0,px:0,l1:0,l2:0,b1:0,b2:0}));
-  const kr=1-Math.exp(-1/(.045*sr)),kl=1-Math.exp(-1/(.05*sr)),kg=1-Math.exp(-1/(.12*sr));
-  const d2=Math.exp(-1/(.0005*sr)),dp=Math.exp(-1/(.011*sr)),w0=2*Math.PI*72/sr,q=.06;
-  const out=[0,0];
-  return{set(m){if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.on!=null)on=m.on;if(m.prof)p=P[m.prof]},
+/* ---------- Motor de sonido ----------
+   Cada encendido lanza un pulso al colector de su bancada; los tubos, el cruce entre
+   bancadas, la admisión y el silencioso le dan el timbre. Se calcula a doble frecuencia.
+   v8:  cigüeñal cruzado, orden 1-5-4-8-6-3-7-2: pulsos irregulares por bancada (borboteo)
+   v10: 72 grados, encendidos regulares cada 72 grados
+   v12: 75 grados de V: bancadas regulares, pero con un ligero desfase entre ellas */
+function Motor(srOut){
+  const sr=srOut*2,TAU=2*Math.PI,E={
+   v8:{bank:[0,1,0,1,1,0,1,0],off:0,trim:.09,pipe:[5.9,8.1],fb:.5,cross:.28,t1:.42,t1max:.0052,t2:.00045,body:[88,.11,.75],intake:[235,.16,.5],
+     fc:[400,.16,1500],mix:[.72,.42],drive:1,noise:.3,lev:1.45,idle:720,jit:[.3,.1]},
+   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.9,2.05],fb:.46,cross:.06,t1:.3,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.22,.4],
+     fc:[1500,.3,3000],mix:[.6,.5],drive:1.25,noise:.2,lev:.9,idle:4500,jit:[.16,.05]},
+   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[2.2,2.35],fb:.52,cross:.1,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.2,.45],
+     fc:[1300,.27,2600],mix:[.57,.54],drive:1,noise:.13,lev:1,idle:4000,jit:[.12,.035]}};
+  const P={calle:{br:.65,dr:1.4,pop:0},sport:{br:1,dr:2.1,pop:.05},circuito:{br:1.5,dr:3,pop:.18}};
+  let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,rng=1;
+  const rnd=()=>{rng=(rng*16807)%2147483647;return rng/2147483647};
+  function engine(k){e=E[k];fast=k!=='v8';t2d=Math.exp(-1/(e.t2*sr));ph=k0=0;
+    trims=e.bank.map((_,i)=>1+e.trim*Math.sin(i*2.4+1));
+    B=e.pipe.map(ms=>({e1:0,e2:0,buf:new Float32Array(Math.round(ms*sr/1000)),i:0,y:0,lp:0,dc:0,px:0,b1:0,b2:0,l1:0,l2:0}))}
+  engine('v8');
+  const K=x=>1-Math.exp(-1/(x*sr)),kr=K(.035),kl=K(.045),kg=K(.05),dp=Math.exp(-1/(.009*sr)),res=[0,0];
+  return{set(m){if(m.eng&&E[m.eng]!==e)engine(m.eng);if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.prof)p=P[m.prof];
+      if(m.start){t=0;rpm=250}if(m.on!=null)on=m.on;
+      if(m.shift>0)cut=fast?.035:.09;if(m.shift<0&&p.pop)pop=.7},
   run(L,R){
-    const d1=Math.exp(-1/(Math.max(.0016,Math.min(.0055,6/Math.max(rpm,500)))*sr));
-    const fc=Math.min(9000,(380+rpm*.2+load*1500)*p.br),kf=1-Math.exp(-2*Math.PI*fc/sr);
-    for(let s=0;s<L.length;s++){
-      rpm+=(tr-rpm)*kr;load+=(tl-load)*kl;g+=(on-g)*kg;
-      ph+=(rpm*.8*(1+wob))/15/sr;if(ph>=8)ph-=8;
-      const c=ph|0;
-      if(c!==last){last=c;const b=B[bank[c]];
-        const a=(.42+.58*load)*trim[c]*(1+(Math.random()-.5)*(rpm<1200?.3:.12));
-        b.e1+=a;b.e2+=a;wob=(Math.random()-.5)*(rpm<1200?.03:.006);
-        if(load<.12&&rpm>2400&&Math.random()<p.pop)pop=1.1+Math.random()}
-      pop*=dp;
-      for(let k=0;k<2;k++){const b=B[k];
-        b.e1*=d1;b.e2*=d2;const r=Math.random()*2-1;b.n+=(r-b.n)*.35;
-        const x=b.e1-b.e2+b.n*(b.e1*(.25+.35*load)+pop*.9);
-        const y=b.buf[b.i];b.lp+=(y-b.lp)*.4;const z=x-b.lp*.52;b.buf[b.i]=z;b.i=(b.i+1)%b.buf.length;
-        b.dc=z-b.px+.9965*b.dc;b.px=z;
-        b.b1+=w0*b.b2;b.b2+=w0*(b.dc-b.b1)-2*q*w0*b.b2*8;
-        const v=Math.tanh((b.dc*.6+b.b2*.85)*p.dr);
-        b.l1+=(v-b.l1)*kf;b.l2+=(b.l1-b.l2)*kf;out[k]=b.l2}
-      const lev=g*(.42+.2*load+.18*Math.min(1,rpm/6000));
-      L[s]=(out[0]*.72+out[1]*.4)*lev;R[s]=(out[1]*.72+out[0]*.4)*lev;
-    }}}
+    const n=e.bank.length,T1=Math.max(.00012,Math.min(e.t1max,e.t1*240/(n*Math.max(rpm,300)))),d1=Math.exp(-1/(T1*sr));
+    const fc=Math.min(15000,(e.fc[0]+rpm*e.fc[1]+load*e.fc[2])*p.br),kf=1-Math.exp(-TAU*fc/sr);
+    const wb=TAU*e.body[0]/sr,wi=2*Math.sin(Math.PI*e.intake[0]*(1+.5*load)/sr),slow=rpm<e.idle*1.6?1:0,fb=fast?e.fb:e.fb*Math.min(1,1900/rpm),bg=e.body[2]*Math.pow(Math.min(1,e.idle*2/rpm),.9);
+    for(let s=0;s<L.length;s++){let ol=0,or=0;
+     for(let o=0;o<2;o++){
+      t+=1/sr;cut-=1/sr;
+      /* Arranque: motor de arranque, golpe de gas y ralentí */
+      let a=tr,l=tl,spin=0;if(t<.65){a=fast?1500:230;l=0;spin=1}else if(t<1.5){a=Math.max(tr,e.idle*(1+1.15*Math.exp(-(t-.65)*3.2)));l=Math.max(tl,.55*Math.exp(-(t-.65)*5))}
+      rpm+=(a-rpm)*kr*(fast?1.6:1);load+=(l-load)*kl;g+=(on-g)*kg;
+      const inc=rpm*(1+wob)*n/120/sr;ph+=inc;
+      let c=Math.floor(ph),pos=c+(c%2?e.off:0);
+      if(ph>=pos&&c>=k0){k0=c+1;const j=c%n,b=B[e.bank[j]],f=(ph-pos)/inc; /* f: retraso dentro de la muestra */
+        let amp=(.4+.6*load)*trims[j]*(1+(rnd()-.5)*e.jit[slow?0:1]);
+        if(spin)amp*=.35;if(cut>0)amp*=.15;
+        b.e1+=amp*Math.pow(d1,f);b.e2+=amp*Math.pow(t2d,f);
+        wob=(rnd()-.5)*(slow?.03:.005);
+        if(load<.1&&!slow&&!spin&&rnd()<p.pop*(fast?.45:1))pop=.8+rnd()}
+      if(ph>=n&&k0>=n){ph-=n;k0-=n}
+      pop*=dp;noi+=((rnd()*2-1)-noi)*(fast?.45:.2);
+      const y0=B[0].y,y1=B[1].y;let sum=0;
+      for(let q=0;q<2;q++){const b=B[q];
+        b.e1*=d1;b.e2*=t2d;const pu=b.e1-b.e2;sum+=pu;
+        const x=pu+noi*(b.e1*e.noise*(.5+load)+pop*.8);
+        const y=b.buf[b.i];b.lp+=(y-b.lp)*(fast?.5:.22);b.y=b.lp;
+        const z=x-b.lp*fb+(q?y0:y1)*e.cross;b.buf[b.i]=z;b.i=(b.i+1)%b.buf.length;
+        b.dc=z-b.px+.9982*b.dc;b.px=z;
+        b.b1+=wb*b.b2;b.b2+=wb*(b.dc-b.b1-2*e.body[1]*4*b.b2);
+        const v=Math.tanh((b.dc*.6+b.b1*bg)*p.dr*e.drive);
+        b.l1+=(v-b.l1)*kf;b.l2+=(b.l1-b.l2)*kf;res[q]=b.l2}
+      /* Admisión: ronquido que crece al acelerar */
+      i1+=wi*i2;i2+=wi*(sum*.5-i1-2*e.intake[1]*i2);
+      let m=Math.tanh(i2*.7)*e.intake[2]*load;
+      if(spin){sp+=(fast?620:185)/sr;sp-=sp|0;m+=(sp*2-1)*.1*Math.min(1,t*8)}
+      ol+=res[0]*e.mix[0]+res[1]*e.mix[1]+m;or+=res[1]*e.mix[0]+res[0]*e.mix[1]+m}
+      const v=g*e.lev*(.23+.09*load+(fast?.07*Math.min(1,rpm/16000):.42*Math.pow(Math.min(1,rpm/6500),2)));
+      L[s]=ol*v;R[s]=or*v}
+  }}
 }
+/* ---------- Motores ---------- */
+const ENG={v8:{name:'Ford Mustang V8 5.0',idle:720,top:7500,max:8000,major:1000,minor:200,red:7000,fs:32},
+  v10:{name:'Renault V10 de F1, 2005',idle:4500,top:19000,max:20000,major:2000,minor:500,red:18000,fs:26},
+  v12:{name:'Ferrari V12 de F1, 1995',idle:4000,top:17000,max:18000,major:2000,minor:500,red:16000,fs:27}};
+/* La caja y el lector trabajan en la escala del V8; los F1 la estiran a su propio régimen */
+const toEng=r=>{const e=ENG[eng];if(eng==='v8')return r;return r<IDLE?e.idle*r/IDLE:Math.min(e.top,e.idle+(r-IDLE)/(6300-IDLE)*(e.top-e.idle))};
 /* ---------- Caja automática virtual: velocidad -> marcha y rpm ---------- */
-/* c200d: 9G-Tronic. El grupo final es aproximado y ya incluye el estirado de rpm diésel al rango del V8 */
-const BOXES={c200d:{r:[5.35,3.24,2.25,1.64,1.21,1,.865,.717,.601],f:3.6,w:2.02,top:6100},
-  v8:{r:[4.17,2.34,1.52,1.14,.87,.69],f:3.55,w:2.15,top:6600}},IDLE=720,MAX=7300;
+/* c200d: 9G-Tronic. El grupo final es aproximado y está elegido para que el V8 gire a cada velocidad como en un Mustang automático */
+const BOXES={c200d:{r:[5.35,3.24,2.25,1.64,1.21,1,.865,.717,.601],f:3.05,w:2.02,top:6100},
+  v8:{r:[4.17,2.34,1.52,1.14,.87,.69],f:3.55,w:2.15,top:6900}},IDLE=720,MAX=7500;
 function makeBox(k){const{r:RT,f,w,top}=BOXES[k]||BOXES.c200d,last=RT.length-1,wheelRpm=(v,g)=>v/3.6/w*60*RT[g]*f;
   let g=0,hold=0;return{get gear(){return g},get pull(){return(RT[g]/RT[0])**.62},rpm(v,load,dt){
   hold-=dt;const up=1900+(top-1900)*load**1.4,down=1150+1500*load;
@@ -149,6 +188,7 @@ const $=i=>document.getElementById(i),KEY='v8abordo';
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 for(const i of['vol','bass','prof','fuel','gbox','lit'])if(cfg[i]!=null)$(i).value=cfg[i];
 if(!$('prof').value)$('prof').value='sport';if(!$('fuel').value)$('fuel').value='die';if(!$('lit').value)$('lit').selectedIndex=0;if(!$('gbox').value)$('gbox').value='c200d';
+let eng=ENG[cfg.eng]?cfg.eng:'v8',shown=0,lastG=0;
 let src='demo',running=false,gas=0,brk=0,box=makeBox($('gbox').value);
 let S={v:0,rpm:0,load:0,gear:'N'};
 let ctx,node,master,bass,send=()=>{},wake,run=0;
@@ -168,13 +208,13 @@ async function initAudio(){
   cmp.threshold.value=-10;cmp.ratio.value=4;bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=130;
   master.connect(bass).connect(cmp).connect(ctx.destination);
   try{
-    const code=V8.toString()+`;registerProcessor('v8',class extends AudioWorkletProcessor{constructor(){super();this.e=V8(sampleRate);this.port.onmessage=m=>this.e.set(m.data)}process(i,o){this.e.run(o[0][0],o[0][1]);return true}})`;
+    const code=Motor.toString()+`;registerProcessor('v8',class extends AudioWorkletProcessor{constructor(){super();this.e=Motor(sampleRate);this.port.onmessage=m=>this.e.set(m.data)}process(i,o){this.e.run(o[0][0],o[0][1]);return true}})`;
     const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
     await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);
     node=new AudioWorkletNode(ctx,'v8',{numberOfInputs:0,outputChannelCount:[2]});
     send=m=>node.port.postMessage(m);
   }catch{
-    const e=V8(ctx.sampleRate);node=ctx.createScriptProcessor(1024,0,2);
+    const e=Motor(ctx.sampleRate);node=ctx.createScriptProcessor(1024,0,2);
     node.onaudioprocess=a=>e.run(a.outputBuffer.getChannelData(0),a.outputBuffer.getChannelData(1));
     send=m=>e.set(m);
   }
@@ -258,8 +298,8 @@ function step(now){
     S.load+=(gas-S.load)*Math.min(1,dt*9);
     if($('neutral').checked){
       S.v=Math.max(0,S.v-(4+brk*30)*dt);
-      simRpm+=gas?9500*dt*(1-simRpm/9000):-(simRpm-IDLE)*2.1*dt;simRpm=clamp(simRpm,IDLE,MAX);
-      if(simRpm>7150)simRpm-=450;S.rpm=simRpm;S.gear='N';
+      {const q=eng==='v8'?1:2;simRpm+=gas?9500*q*dt*(1-simRpm/9000):-(simRpm-IDLE)*2.1*q*dt}simRpm=clamp(simRpm,IDLE,MAX);
+      {const lim=eng==='v8'?7350:6300;if(simRpm>lim)simRpm=lim-350}S.rpm=simRpm;S.gear='N';
     }else{
       const pull=S.load*24*box.pull;
       S.v=clamp(S.v+(pull-(gas?0:3)-S.v*S.v*.00012-brk*32)*dt,0,250);
@@ -283,7 +323,8 @@ function step(now){
     else if(live){r=box.rpm(S.v,l,dt);S.gear=S.v?box.gear+1:'N'}
     S.load+=(l-S.load)*Math.min(1,dt*8);S.rpm+=(clamp(r,600,MAX)-S.rpm)*Math.min(1,dt*12);
   }
-  if(running)send({rpm:Math.max(500,S.rpm),load:S.load});
+  shown=toEng(S.rpm);
+  if(running){const g=+S.gear||0,m={rpm:Math.max(500,shown),load:S.load};if(g&&lastG&&g!==lastG)m.shift=g-lastG;lastG=g;send(m)}
 }
 const A0=-130,SWEEP=260,CX=200;
 const pt=(r,a)=>{a*=Math.PI/180;return(CX+r*Math.sin(a)).toFixed(1)+' '+(CX-r*Math.cos(a)).toFixed(1)};
@@ -303,17 +344,17 @@ function gauge(id,max,major,minor,red,fs,unit,label){
   return(v,txt)=>{const k=clamp(v/max),a=A0+k*SWEEP;$(id+'N').setAttribute('transform',`rotate(${a.toFixed(2)} 200 200)`);
     $(id+'A').setAttribute('d',k<.004?'':`M${pt(179,A0)}A179 179 0 ${k*SWEEP>180?1:0} 1 ${pt(179,a)}`);
     if($(id+'V').textContent!==txt)$(id+'V').textContent=txt}}
-const drawT=gauge('tacho',8000,1000,200,6600,32,'marcha','rpm x 1000'),drawS=gauge('speedo',260,20,10,0,23,'km/h','velocidad');
+let drawT;const drawS=gauge('speedo',260,20,10,0,23,'km/h','velocidad');
 $('leds').innerHTML='<i></i>'.repeat(10);
 const calm=matchMedia('(prefers-reduced-motion: reduce)');let t0=-9e9;
-function paint(){
+function paint(){if(!drawT)return;
   /* Barrido de agujas al arrancar */
   const k=(performance.now()-t0)/1300,w=k<1&&!calm.matches?Math.sin(Math.PI*k)**1.5:0;
-  drawT(Math.max(S.rpm,w*8000),String(S.gear));drawS(Math.max(S.v,w*260),String(Math.round(S.v)));
-  const n=w?Math.round(w*10):Math.ceil((S.rpm-3800)/230);
+  drawT(Math.max(shown,w*ENG[eng].max),String(S.gear));drawS(Math.max(S.v,w*260),String(Math.round(S.v)));
+  const n=w?Math.round(w*10):Math.ceil((shown/ENG[eng].red-.58)/.042);
   [...$('leds').children].forEach((e,i)=>e.classList.toggle('on',i<n));
   const lock=running&&src!=='demo'&&S.v>7;
-  if($('cfg').disabled!==lock){$('cfg').disabled=lock;for(const b of $('src').children)b.disabled=lock;$('adj').disabled=lock;if(lock)panel(false)}
+  if($('cfg').disabled!==lock){$('cfg').disabled=lock;for(const b of[...$('src').children,...$('eng').children])b.disabled=lock;$('adj').disabled=lock;if(lock)panel(false)}
 }
 setInterval(()=>step(performance.now()),25);
 (function loop(){paint();requestAnimationFrame(loop)})();
@@ -325,7 +366,7 @@ async function start(){
   try{
     await initAudio();if(token!==run)return;
     running=true;box=makeBox($('gbox').value);simRpm=IDLE;S.v=0;obd=null;
-    send({on:1,prof:$('prof').value,rpm:IDLE});lockScreen();
+    send({start:1,on:1,eng,prof:$('prof').value,rpm:ENG[eng].idle});lastG=0;lockScreen();
     if(src==='gps')startGps();
     if(src==='obd')await startObd(token);
   }catch(e){if(token!==run)return;stop();
@@ -340,6 +381,11 @@ $('go').onclick=()=>$('go').classList.contains('on')?stop():start();
 function pick(s){if($('go').classList.contains('on'))stop();src=s;document.body.classList.toggle('demo',s==='demo');
   for(const b of $('src').children)b.setAttribute('aria-pressed',b.dataset.s===s);
   $('pedals').hidden=s!=='demo';say(TXT[s])}
+function setEng(k){eng=k;const e=ENG[k];
+  for(const b of $('eng').children)b.setAttribute('aria-pressed',b.dataset.e===k);
+  drawT=gauge('tacho',e.max,e.major,e.minor,e.red,e.fs,'marcha','rpm x 1000');
+  $('ename').textContent=e.name;send(running?{eng:k,start:1}:{eng:k});glow()}
+$('eng').onclick=ev=>{const k=ev.target.closest('button')?.dataset.e;if(k&&k!==eng){setEng(k);if(running)t0=performance.now();save()}};
 $('src').onclick=e=>e.target.dataset.s&&pick(e.target.dataset.s);
 for(const[i,f]of[['gas',v=>gas=v],['brake',v=>brk=v]]){const b=$(i);
   const set=v=>{f(v);b.classList.toggle('down',!!v)};
@@ -350,10 +396,10 @@ addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body&&src==='
 addEventListener('keyup',e=>{if(e.key===' ')gas=0});
 addEventListener('blur',()=>{gas=brk=0});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){lockScreen();ctx?.resume()}});
-const glow=()=>document.documentElement.style.setProperty('--lit',$('lit').value);glow();
-$('cfg').oninput=()=>{glow();setVol();send({prof:$('prof').value});
-  try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,bass:$('bass').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value,lit:$('lit').value}))}catch{}};
+function glow(){document.documentElement.style.setProperty('--lit',$('lit').value==='auto'?{v8:'#e8edf5',v10:'#4aa8ff',v12:'#ff3b2f'}[eng]:$('lit').value)}
+$('cfg').oninput=()=>{glow();setVol();send({prof:$('prof').value});save()};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({vol:$('vol').value,bass:$('bass').value,prof:$('prof').value,fuel:$('fuel').value,gbox:$('gbox').value,lit:$('lit').value,eng}))}catch{}}
 $('gbox').onchange=()=>box=makeBox($('gbox').value);
-pick('demo');
+setEng(eng);pick('demo');
 }
 </script></body></html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>V8 a bordo</title>
-<meta name="claude:search" content="Simulador de sonido de motor en tiempo real para el coche, con un V8 de Mustang, un V10 de F1 de 2005 y un V12 de F1 de 1995. Un cuadro de dos relojes con aro de aluminio y agujas rojas muestra revoluciones, marcha y velocidad, con luces de cambio y color de iluminación a elegir; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
+<meta name="claude:search" content="Simulador de sonido de motor en tiempo real para el coche, con un V8 de Mustang GT500, un V10 de F1 de 2005 y un V12 de F1 de 1995. Un cuadro de dos relojes con aro de aluminio y agujas rojas muestra revoluciones, marcha y velocidad, con luces de cambio y color de iluminación a elegir; el sonido se sintetiza según el pedal de prueba, el GPS del móvil o un lector OBD Bluetooth. También: engine sound simulator, sonido Mustang, active sound.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="V8 a bordo">
@@ -74,8 +74,8 @@ body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
 <div id="leds" aria-hidden="true"></div>
 <section id="dial"><svg id="tacho" viewBox="0 0 400 400" role="img" aria-label="Cuentarrevoluciones y marcha"></svg><svg id="speedo" viewBox="0 0 400 400" role="img" aria-label="Velocímetro"></svg></section>
 <section class="panel">
-<h1 id="ename">Ford Mustang V8 5.0</h1>
-<div class="seg" id="eng" role="group" aria-label="Motor"><button data-e="v8">V8<small>Mustang</small></button><button data-e="v10">V10<small>Renault 2005</small></button><button data-e="v12">V12<small>Ferrari 1995</small></button></div>
+<h1 id="ename">Mustang Shelby GT500, V8 5.2</h1>
+<div class="seg" id="eng" role="group" aria-label="Motor"><button data-e="v8">V8<small>GT500</small></button><button data-e="v10">V10<small>Renault 2005</small></button><button data-e="v12">V12<small>Ferrari 1995</small></button></div>
 <div class="seg" id="src" role="group" aria-label="Fuente de datos">
 <button data-s="demo">Demo</button><button data-s="gps">GPS</button><button data-s="obd">OBD</button></div>
 <p id="msg" role="status"></p>
@@ -85,13 +85,13 @@ body:not(.run) #pedals,.run.demo #msg:not(.bad){display:none}
 <fieldset id="cfg">
 <label>Volumen<input type="range" id="vol" min="0" max="100" value="70"></label>
 <label>Graves<input type="range" id="bass" min="0" max="100" value="50"></label>
-<label>Escape<select id="prof"><option value="calle">Calle, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
+<label>Escape<select id="prof"><option value="silencio">Silencioso</option><option value="calle">Normal, grave</option><option value="sport" selected>Sport</option><option value="circuito">Circuito, con petardeo</option></select></label>
 <label>Tu motor<select id="fuel"><option value="die" selected>Diésel</option><option value="gas">Gasolina o híbrido</option><option value="ev">Eléctrico</option></select></label>
 <label>Cambio<select id="gbox"><option value="c200d">Mercedes C 200 d, 9 marchas</option><option value="v8">V8 americano, 6 marchas</option></select></label>
 <label>Luz del cuadro<select id="lit"><option value="auto">Según el motor</option><option value="#e8edf5">Blanco hielo</option><option value="#ff3b2f">Rojo</option><option value="#4aa8ff">Azul</option><option value="#ffb52e">Ámbar clásico</option><option value="#5fd38a">Verde Bullitt</option></select></label>
 </fieldset>
 <details><summary>Cómo usarlo en el coche</summary>
-<p><b>Motores.</b> El V8 gira como el de un Mustang. Los dos F1 se estiran a su régimen real, de unas 4.000 rpm al ralentí hasta 17.000 o 19.000. Son sonidos sintetizados, sin relación con las marcas.</p>
+<p><b>Motores.</b> El V8 imita al Mustang Shelby GT500, con compresor y cuatro modos de escape. Los dos F1 se estiran a su régimen real, de unas 4.000 rpm al ralentí hasta 17.000 o 19.000. Son sonidos sintetizados, sin relación con las marcas.</p>
 <p><b>Sonido.</b> Conecta el móvil al coche, mejor por cable (USB, CarPlay, Android Auto o auxiliar): el Bluetooth añade un pequeño retardo.</p>
 <p><b>GPS.</b> No necesita nada más. Las revoluciones se calculan a partir de la velocidad y de una caja automática virtual, elegida en Cambio. Reacciona con alrededor de un segundo de retraso.</p>
 <p><b>OBD.</b> Usa las revoluciones reales. Requiere un lector ELM327 con Bluetooth LE en el puerto de diagnóstico y Chrome en Android; Safari en iPhone no lo admite. Solo lee datos: no modifica nada del coche.</p>
@@ -113,8 +113,9 @@ function Motor(srOut){
      fc:[1500,.3,3000],mix:[.6,.5],drive:1.25,noise:.2,lev:.9,idle:4500,jit:[.16,.05]},
    v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[2.2,2.35],fb:.52,cross:.1,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.2,.45],
      fc:[1300,.27,2600],mix:[.57,.54],drive:1,noise:.13,lev:1,idle:4000,jit:[.12,.035]}};
-  const P={calle:{br:.65,dr:1.4,pop:0},sport:{br:1,dr:2.1,pop:.05},circuito:{br:1.5,dr:3,pop:.18}};
-  let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,rng=1;
+  /* Válvulas de escape: cuanto más abiertas, más nivel, brillo, saturación y petardeo */
+  const P={silencio:{br:.38,dr:1.1,pop:0,lv:.6},calle:{br:.65,dr:1.5,pop:0,lv:.85},sport:{br:1,dr:2.1,pop:.05,lv:1},circuito:{br:1.5,dr:2.9,pop:.2,lv:1.05}};
+  let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,wh=0,rng=1;
   const rnd=()=>{rng=(rng*16807)%2147483647;return rng/2147483647};
   function engine(k){e=E[k];fast=k!=='v8';t2d=Math.exp(-1/(e.t2*sr));ph=k0=0;
     trims=e.bank.map((_,i)=>1+e.trim*Math.sin(i*2.4+1));
@@ -157,14 +158,16 @@ function Motor(srOut){
       /* Admisión: ronquido que crece al acelerar */
       i1+=wi*i2;i2+=wi*(sum*.5-i1-2*e.intake[1]*i2);
       let m=Math.tanh(i2*.7)*e.intake[2]*load;
+      /* Compresor volumétrico: silbido ligado a las vueltas que solo asoma con carga */
+      if(!fast){wh+=rpm/60*9.6/sr;wh-=wh|0;const u=TAU*wh;m+=(Math.sin(u)+.35*Math.sin(2*u))*.035*load*load*Math.min(1,rpm/4500)}
       if(spin){sp+=(fast?620:185)/sr;sp-=sp|0;m+=(sp*2-1)*.1*Math.min(1,t*8)}
       ol+=res[0]*e.mix[0]+res[1]*e.mix[1]+m;or+=res[1]*e.mix[0]+res[0]*e.mix[1]+m}
-      const v=g*e.lev*(.23+.09*load+(fast?.07*Math.min(1,rpm/16000):.42*Math.pow(Math.min(1,rpm/6500),2)));
+      const v=g*p.lv*e.lev*(.23+.09*load+(fast?.07*Math.min(1,rpm/16000):.32*Math.pow(Math.min(1,rpm/6500),2)));
       L[s]=ol*v;R[s]=or*v}
   }}
 }
 /* ---------- Motores ---------- */
-const ENG={v8:{name:'Ford Mustang V8 5.0',idle:720,top:7500,max:8000,major:1000,minor:200,red:7000,fs:32},
+const ENG={v8:{name:'Mustang Shelby GT500, V8 5.2',idle:720,top:7500,max:8000,major:1000,minor:200,red:7000,fs:32},
   v10:{name:'Renault V10 de F1, 2005',idle:4500,top:19000,max:20000,major:2000,minor:500,red:18000,fs:26},
   v12:{name:'Ferrari V12 de F1, 1995',idle:4000,top:17000,max:18000,major:2000,minor:500,red:16000,fs:27}};
 /* La caja y el lector trabajan en la escala del V8; los F1 la estiran a su propio régimen */
@@ -206,7 +209,11 @@ async function initAudio(){
   const resumed=ctx.resume();
   master=ctx.createGain();const cmp=ctx.createDynamicsCompressor();
   cmp.threshold.value=-10;cmp.ratio.value=4;bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=130;
-  master.connect(bass).connect(cmp).connect(ctx.destination);
+  master.connect(bass).connect(cmp);
+  /* Limitador suave: lineal hasta 0,7 y nunca pasa de 0,97 */
+  const pre=ctx.createGain(),lim=ctx.createWaveShaper(),cv=new Float32Array(4097);pre.gain.value=1/3;
+  for(let i=0;i<4097;i++){const x=(i/2048-1)*3,a=Math.abs(x);cv[i]=a<.7?x:Math.sign(x)*(.7+.27*Math.tanh((a-.7)/.27))}
+  lim.curve=cv;cmp.connect(pre).connect(lim).connect(ctx.destination);
   try{
     const code=Motor.toString()+`;registerProcessor('v8',class extends AudioWorkletProcessor{constructor(){super();this.e=Motor(sampleRate);this.port.onmessage=m=>this.e.set(m.data)}process(i,o){this.e.run(o[0][0],o[0][1]);return true}})`;
     const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));

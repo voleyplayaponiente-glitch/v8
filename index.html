@@ -109,13 +109,13 @@ function Motor(srOut){
   const sr=srOut*2,TAU=2*Math.PI,E={
    v8:{bank:[0,1,0,1,1,0,1,0],off:0,trim:.09,pipe:[5.9,8.1],fb:.5,cross:.28,t1:.42,t1max:.0052,t2:.00045,body:[88,.11,.75],intake:[235,.16,.5],
      fc:[400,.16,1500],mix:[.72,.42],drive:1,noise:.3,lev:1.45,idle:720,jit:[.3,.1]},
-   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.9,2.05],fb:.46,cross:.06,t1:.3,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.22,.4],
-     fc:[1500,.3,3000],mix:[.6,.5],drive:1.25,noise:.2,lev:.9,idle:4500,jit:[.16,.05]},
-   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[2.2,2.35],fb:.52,cross:.1,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.2,.45],
+   v10:{bank:[0,1,0,1,0,1,0,1,0,1],off:0,trim:.07,pipe:[1.22,1.5],fb:.34,cross:.06,t1:.26,t1max:.0016,t2:.00005,body:[310,.2,.35],intake:[1150,.22,.4],
+     fc:[1500,.42,3200],mix:[.57,.53],drive:1.35,noise:.24,lev:.9,idle:4500,jit:[.16,.05]},
+   v12:{bank:[0,1,0,1,0,1,0,1,0,1,0,1],off:.08,trim:.04,pipe:[1.36,1.66],fb:.34,cross:.08,t1:.38,t1max:.0018,t2:.00008,body:[270,.18,.4],intake:[900,.2,.45],
      fc:[1300,.27,2600],mix:[.57,.54],drive:1,noise:.13,lev:1,idle:4000,jit:[.12,.035]}};
   /* Válvulas de escape: cuanto más abiertas, más nivel, brillo, saturación y petardeo */
   const P={silencio:{br:.38,dr:1.1,pop:0,lv:.6},calle:{br:.65,dr:1.5,pop:0,lv:.85},sport:{br:1,dr:2.1,pop:.05,lv:1},circuito:{br:1.5,dr:2.9,pop:.2,lv:1.05}};
-  let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,wh=0,rng=1;
+  let p=P.sport,e,trims,B,fast,t2d,tr=720,tl=0,on=0,g=0,rpm=300,load=0,ph=0,k0=0,pop=0,wob=0,cut=0,t=9,noi=0,i1=0,i2=0,sp=0,wh=0,blip=0,crack=0,rng=1;
   const rnd=()=>{rng=(rng*16807)%2147483647;return rng/2147483647};
   function engine(k){e=E[k];fast=k!=='v8';t2d=Math.exp(-1/(e.t2*sr));ph=k0=0;
     trims=e.bank.map((_,i)=>1+e.trim*Math.sin(i*2.4+1));
@@ -124,7 +124,9 @@ function Motor(srOut){
   const K=x=>1-Math.exp(-1/(x*sr)),kr=K(.035),kl=K(.045),kg=K(.05),dp=Math.exp(-1/(.009*sr)),res=[0,0];
   return{set(m){if(m.eng&&E[m.eng]!==e)engine(m.eng);if(m.rpm!=null)tr=m.rpm;if(m.load!=null)tl=m.load;if(m.prof)p=P[m.prof];
       if(m.start){t=0;rpm=250}if(m.on!=null)on=m.on;
-      if(m.shift>0)cut=fast?.035:.09;if(m.shift<0&&p.pop)pop=.7},
+      /* Al subir: corte de encendido y chasquido (F1). Al reducir: golpe de gas */
+      if(m.shift>0){cut=fast?.035:.09;crack=fast&&p.pop?1:0}
+      if(m.shift<0){blip=fast?.16:.13;if(p.pop)pop=.7}},
   run(L,R){
     const n=e.bank.length,T1=Math.max(.00012,Math.min(e.t1max,e.t1*240/(n*Math.max(rpm,300)))),d1=Math.exp(-1/(T1*sr));
     const fc=Math.min(15000,(e.fc[0]+rpm*e.fc[1]+load*e.fc[2])*p.br),kf=1-Math.exp(-TAU*fc/sr);
@@ -134,6 +136,9 @@ function Motor(srOut){
       t+=1/sr;cut-=1/sr;
       /* Arranque: motor de arranque, golpe de gas y ralentí */
       let a=tr,l=tl,spin=0;if(t<.65){a=fast?1500:230;l=0;spin=1}else if(t<1.5){a=Math.max(tr,e.idle*(1+1.15*Math.exp(-(t-.65)*3.2)));l=Math.max(tl,.55*Math.exp(-(t-.65)*5))}
+      else if(fast&&slow&&tl<.1)a*=1+.035*Math.sin(t*6.9)+.025*Math.sin(t*17.3); /* ralentí inquieto */
+      if(blip>0){blip-=1/sr;a*=fast?1.1:1.05;l=Math.max(l,fast?.85:.45)}
+      if(crack&&cut<=0){crack=0;pop=1.2}
       rpm+=(a-rpm)*kr*(fast?1.6:1);load+=(l-load)*kl;g+=(on-g)*kg;
       const inc=rpm*(1+wob)*n/120/sr;ph+=inc;
       let c=Math.floor(ph),pos=c+(c%2?e.off:0);
@@ -142,7 +147,7 @@ function Motor(srOut){
         if(spin)amp*=.35;if(cut>0)amp*=.15;
         b.e1+=amp*Math.pow(d1,f);b.e2+=amp*Math.pow(t2d,f);
         wob=(rnd()-.5)*(slow?.03:.005);
-        if(load<.1&&!slow&&!spin&&rnd()<p.pop*(fast?.45:1))pop=.8+rnd()}
+        if(load<.1&&!slow&&!spin&&rnd()<p.pop*(fast?.7:1))pop=.8+rnd()}
       if(ph>=n&&k0>=n){ph-=n;k0-=n}
       pop*=dp;noi+=((rnd()*2-1)-noi)*(fast?.45:.2);
       const y0=B[0].y,y1=B[1].y;let sum=0;
@@ -162,7 +167,7 @@ function Motor(srOut){
       if(!fast){wh+=rpm/60*9.6/sr;wh-=wh|0;const u=TAU*wh;m+=(Math.sin(u)+.35*Math.sin(2*u))*.035*load*load*Math.min(1,rpm/4500)}
       if(spin){sp+=(fast?620:185)/sr;sp-=sp|0;m+=(sp*2-1)*.1*Math.min(1,t*8)}
       ol+=res[0]*e.mix[0]+res[1]*e.mix[1]+m;or+=res[1]*e.mix[0]+res[0]*e.mix[1]+m}
-      const v=g*p.lv*e.lev*(.23+.09*load+(fast?.07*Math.min(1,rpm/16000):.32*Math.pow(Math.min(1,rpm/6500),2)));
+      const v=g*p.lv*e.lev*(.23+.09*load+(fast?.34*Math.pow(Math.min(1,rpm/18000),2.5):.32*Math.pow(Math.min(1,rpm/6500),2)));
       L[s]=ol*v;R[s]=or*v}
   }}
 }
